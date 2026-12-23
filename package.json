@@ -3,7 +3,7 @@
   "private": true,
   "description": "Test tooling for the plugin's dialog script (assets/dialog.js). The plugin itself has no build step.",
   "scripts": {
-    "test:js": "node --test --experimental-test-coverage --test-coverage-include='assets/dialog.js' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 tests-js/"
+    "test:js": "node --test --experimental-test-coverage --test-coverage-include='assets/dialog.js' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'tests-js/*.test.js'"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"
