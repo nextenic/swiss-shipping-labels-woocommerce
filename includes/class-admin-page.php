@@ -76,19 +76,21 @@ class Swisslabels_Admin_Page {
 	}
 
 	/**
-	 * Adds the page under WooCommerce.
+	 * Adds the page as its own menu after Marketing, and a link to it under WooCommerce.
 	 *
 	 * @return void
 	 */
 	public function add_menu() {
-		$this->hook_suffix = (string) add_submenu_page(
-			'woocommerce',
+		$this->hook_suffix = (string) add_menu_page(
 			self::title(),
 			self::title(),
 			self::CAP,
 			self::SLUG,
-			array( $this, 'render' )
+			array( $this, 'render' ),
+			Swisslabels_Assets::url( 'icon-128.png' ),
+			'58.6'
 		);
+		add_submenu_page( 'woocommerce', self::title(), self::title(), self::CAP, 'admin.php?page=' . self::SLUG );
 	}
 
 	/**

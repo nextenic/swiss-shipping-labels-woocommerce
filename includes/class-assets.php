@@ -62,6 +62,8 @@ class Swisslabels_Assets {
 	 * @return void
 	 */
 	public function enqueue( $hook_suffix ) {
+		// The menu logo (128 px, sharp on every screen) is shown at 20 px in full color.
+		wp_add_inline_style( 'admin-menu', '#adminmenu .toplevel_page_swiss-shipping-labels .wp-menu-image img{width:20px;height:20px;padding-top:7px;opacity:1}' );
 		$screen = get_current_screen();
 		$id     = $screen ? $screen->id : '';
 		if ( ( '' !== $this->page->hook_suffix() && $hook_suffix === $this->page->hook_suffix() ) || in_array( $id, self::STYLE_SCREENS, true ) ) {

@@ -68,10 +68,11 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 	 * @return void
 	 */
 	public function test_add_menu() {
-		Functions\expect( 'add_submenu_page' )->once()->with( 'woocommerce', 'Swiss Shipping Labels', 'Swiss Shipping Labels', 'manage_woocommerce', 'swiss-shipping-labels', array( $this->page, 'render' ) )->andReturn( 'woocommerce_page_swiss-shipping-labels' );
+		Functions\expect( 'add_menu_page' )->once()->with( 'Swiss Shipping Labels', 'Swiss Shipping Labels', 'manage_woocommerce', 'swiss-shipping-labels', array( $this->page, 'render' ), 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/icon-128.png', '58.6' )->andReturn( 'toplevel_page_swiss-shipping-labels' );
+		Functions\expect( 'add_submenu_page' )->once()->with( 'woocommerce', 'Swiss Shipping Labels', 'Swiss Shipping Labels', 'manage_woocommerce', 'admin.php?page=swiss-shipping-labels' );
 		$this->assertSame( '', $this->page->hook_suffix() );
 		$this->page->add_menu();
-		$this->assertSame( 'woocommerce_page_swiss-shipping-labels', $this->page->hook_suffix() );
+		$this->assertSame( 'toplevel_page_swiss-shipping-labels', $this->page->hook_suffix() );
 	}
 
 	/**

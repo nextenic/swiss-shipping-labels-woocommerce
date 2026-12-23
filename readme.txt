@@ -21,7 +21,7 @@ This plugin is a thin connector. It is free to install. The label features run i
 
 What the plugin does:
 
-* Adds the page WooCommerce > Swiss Shipping Labels with a Connect button and a status section (PHP, WordPress and WooCommerce versions, connection state, last error).
+* Adds its own Swiss Shipping Labels menu (also linked under WooCommerce) with a Connect button and a status section (PHP, WordPress and WooCommerce versions, connection state, last error).
 * Connects the store through WooCommerce's own authorization screen (REST API keys that you approve).
 * Opens the Swiss Shipping Labels app in a new tab with one click, signed in for 60 seconds with a one-time code.
 * Adds the bulk actions "Create Swiss Post parcel labels" and "Create WebStamps" to the orders list. They open a dialog where you pick the delivery method and queue the labels without leaving WordPress. The bulk action "Open in Swiss Shipping Labels" opens the app for anything more complex.

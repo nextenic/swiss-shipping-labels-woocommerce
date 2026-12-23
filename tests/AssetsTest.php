@@ -21,7 +21,8 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	 * @return Swisslabels_Assets
 	 */
 	private function assets( $suffix ) {
-		Functions\when( 'add_submenu_page' )->justReturn( $suffix );
+		Functions\when( 'add_menu_page' )->justReturn( $suffix );
+		Functions\when( 'add_submenu_page' )->justReturn( '' );
 		$page = new Swisslabels_Admin_Page( new Swisslabels_Connector() );
 		$page->add_menu();
 		return new Swisslabels_Assets( $page );
@@ -66,7 +67,7 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * Our page is recognised by the hook suffix add_submenu_page() returned, whatever the title.
+	 * Our page is recognised by the hook suffix add_menu_page() returned, whatever the title.
 	 *
 	 * @return void
 	 */
@@ -86,6 +87,25 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.1' );
 		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-notice', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/notice.js', array(), '1.0.1', true );
 		$this->assets( 'woocommerce_page_x' )->enqueue( 'dashboard' );
+	}
+
+	/**
+	 * The menu logo is sized to 20 px on every admin screen.
+	 *
+	 * @return void
+	 */
+	public function test_menu_logo_size_on_every_screen() {
+		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => 'dashboard' ) );
+		$calls = array();
+		Functions\when( 'wp_add_inline_style' )->alias(
+			static function ( $handle, $css ) use ( &$calls ) {
+				$calls[] = array( $handle, $css );
+			}
+		);
+		$this->assets( 'woocommerce_page_x' )->enqueue( 'dashboard' );
+		$this->assertSame( array( array( 'admin-menu', '#adminmenu .toplevel_page_swiss-shipping-labels .wp-menu-image img{width:20px;height:20px;padding-top:7px;opacity:1}' ) ), $calls );
+		$size = getimagesize( dirname( __DIR__ ) . '/assets/icon-128.png' );
+		$this->assertGreaterThanOrEqual( 120, min( $size[0], $size[1] ), 'at least 6 times the 20 px it is shown at' );
 	}
 
 	/**

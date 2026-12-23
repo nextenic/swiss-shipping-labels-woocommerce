@@ -96,6 +96,7 @@ abstract class Swisslabels_WP_Test_Case extends TestCase {
 		Monkey\setUp();
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
 		$this->options     = array();
 		$this->transients  = array();
 		$this->requests    = array();
