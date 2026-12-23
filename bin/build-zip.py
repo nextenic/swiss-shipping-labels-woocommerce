@@ -3,11 +3,13 @@
 
 Only SWISSLABELS_CHANNEL in includes/channel.php differs between the two.
 
-    python3 bin/build-zip.py [--api-base https://woo.app.example.com]
+    python3 bin/build-zip.py [--api-base https://woo.app.example.com --label test]
 
 --api-base replaces DEFAULT_API in includes/class-connector.php, for a test
-build that talks to another environment without a wp-config.php setting. The
-zips are then named swiss-shipping-labels-<channel>-<host>.zip.
+build that talks to another environment without a wp-config.php setting.
+--label is then required and names the zips
+swiss-shipping-labels-<channel>-<label>.zip, so they never look like the
+production zips.
 """
 import argparse
 import re
@@ -18,14 +20,18 @@ from urllib.parse import urlparse
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--api-base", help="https URL of the WooCommerce app host")
+parser.add_argument("--label", help="name part for a --api-base build, e.g. dev")
 args = parser.parse_args()
-suffix = ""
+if bool(args.api_base) != bool(args.label):
+    parser.error("--api-base and --label go together")
+if args.label and not re.fullmatch(r"[a-z0-9]+", args.label):
+    parser.error("--label must be lower-case letters and digits, e.g. dev")
+suffix = f"-{args.label}" if args.label else ""
 if args.api_base:
     url = urlparse(args.api_base)
     if url.scheme != "https" or not url.hostname or url.path not in ("", "/") or url.query:
         parser.error("--api-base must be an https origin, e.g. https://woo.app.example.com")
     api_base = f"https://{url.netloc}"
-    suffix = "-" + url.hostname
 
 root = Path(__file__).resolve().parent.parent
 dist = root / "dist"

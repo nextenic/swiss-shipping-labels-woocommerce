@@ -23,7 +23,7 @@ test("the release uploads exactly the zips the build script writes", () => {
   const script = read("bin/build-zip.py");
   assert.ok(script.includes('for channel in ("wporg", "woocommerce")'));
   assert.ok(script.includes('f"swiss-shipping-labels-{channel}{suffix}.zip"'));
-  assert.ok(script.includes('suffix = ""'), "without --api-base the names have no suffix");
+  assert.ok(script.includes('suffix = f"-{args.label}" if args.label else ""'), "without --label the names have no suffix");
   assert.ok(workflow.includes("python3 bin/build-zip.py"));
   for (const channel of ["wporg", "woocommerce"]) {
     assert.ok(workflow.includes(`dist/swiss-shipping-labels-${channel}.zip`), channel);
@@ -43,9 +43,9 @@ test("--api-base builds both zips with that host as the built-in API, and the pl
     const connector = (zip) => execFileSync("unzip", ["-p", join(copy, "dist", zip), "swiss-shipping-labels/includes/class-connector.php"], { encoding: "utf8" });
     const channel = (zip) => execFileSync("unzip", ["-p", join(copy, "dist", zip), "swiss-shipping-labels/includes/channel.php"], { encoding: "utf8" });
 
-    build("--api-base", "https://woo.app.dev.example.ch/");
+    build("--api-base", "https://woo.app.dev.example.ch/", "--label", "dev");
     for (const name of ["wporg", "woocommerce"]) {
-      const zip = `swiss-shipping-labels-${name}-woo.app.dev.example.ch.zip`;
+      const zip = `swiss-shipping-labels-${name}-dev.zip`;
       assert.match(connector(zip), /const DEFAULT_API = 'https:\/\/woo\.app\.dev\.example\.ch';/);
       assert.match(channel(zip), new RegExp(`define\\( 'SWISSLABELS_CHANNEL', '${name}' \\);`));
     }
@@ -54,7 +54,10 @@ test("--api-base builds both zips with that host as the built-in API, and the pl
     assert.match(connector("swiss-shipping-labels-wporg.zip"), /const DEFAULT_API = 'https:\/\/woo\.app\.swiss-shipping-labels\.ch';/);
 
     for (const bad of ["http://woo.app.dev.example.ch", "https://woo.app.dev.example.ch/path", "not a url"]) {
-      assert.throws(() => execFileSync("python3", [join(copy, "bin/build-zip.py"), "--api-base", bad], { stdio: "pipe" }), bad);
+      assert.throws(() => execFileSync("python3", [join(copy, "bin/build-zip.py"), "--api-base", bad, "--label", "dev"], { stdio: "pipe" }), bad);
+    }
+    for (const args of [["--api-base", "https://woo.app.dev.example.ch"], ["--label", "dev"], ["--api-base", "https://woo.app.dev.example.ch", "--label", "Dev-1"]]) {
+      assert.throws(() => execFileSync("python3", [join(copy, "bin/build-zip.py"), ...args], { stdio: "pipe" }), args.join(" "));
     }
   } finally {
     rmSync(copy, { recursive: true, force: true });

@@ -1,5 +1,4 @@
-# Runs in the public plugin repository (copied there from the main
-# repository's woocommerce/ folder). Tests the plugin on every push; on main
+# Tests the plugin on every push; on main
 # it builds both zips with bin/build-zip.py and publishes them as the GitHub
 # release v<Version>, once per version. Raise "Version" in
 # swiss-shipping-labels.php and "Stable tag" in readme.txt to release.

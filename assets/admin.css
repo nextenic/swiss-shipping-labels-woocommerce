@@ -1,11 +1,7 @@
 /*
  * Swiss Shipping Labels admin styles: our own elements only, in the look of the web app.
  *
- * Tokens are copied from the web app:
- *   frontends/web/tailwind.config.js    swiss.yellow, swiss.black, swiss.surface, font families
- *   frontends/web/components/AdminModal.jsx  modal header, footer, radii, shadow
- *   frontends/web/components/SimpleSelect.jsx  dropdown trigger and list
- *   frontends/web/components/OrdersTable.jsx   badges (Paid, Unfulfilled, Created) and buttons
+ * Colors, radii, shadows, the modal, dropdown, badges and buttons follow the web app.
  * Fonts are self-hosted in assets/fonts (SIL Open Font License 1.1): Inter for the UI,
  * Bricolage Grotesque 800 for the wordmark. No external requests.
  */
