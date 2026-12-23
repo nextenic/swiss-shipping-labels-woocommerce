@@ -229,10 +229,11 @@ class Swisslabels_Admin_Page {
 			echo '</div>';
 		}
 		echo '</div></section>';
+		$this->render_status( $connected );
+		// The destructive card comes last, below the status.
 		if ( $connected ) {
 			$this->render_delete_card();
 		}
-		$this->render_status( $connected );
 		echo '</main></div></div>';
 	}
 

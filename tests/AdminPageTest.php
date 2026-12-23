@@ -496,6 +496,7 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 		$html = $this->capture( array( $this->page, 'render' ) );
 		$this->assertStringContainsString( 'deleted 30 days after you uninstall the plugin, or right away with Delete my data now. A customer record is kept.', $html );
 		$this->assertStringContainsString( 'href="https://shop.example.ch/wp-admin/admin.php?page=swiss-shipping-labels&swisslabels_confirm_delete=1">Delete my data now</a>', $html );
+		$this->assertLessThan( strpos( $html, 'Delete my data now' ), strpos( $html, '>Status<' ), 'the delete card comes after the status' );
 		$this->assertStringNotContainsString( 'value="swisslabels_delete_now"', $html );
 		$this->assertSame( array(), $this->requests );
 	}
