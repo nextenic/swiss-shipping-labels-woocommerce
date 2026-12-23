@@ -109,10 +109,10 @@ test("the workflow uses action versions that run on Node 24, not the deprecated 
   }
 });
 
-test("a release is only made on main after the tests pass, and only once per version", () => {
+test("a release is made on every push to main after the tests pass, replacing one of the same version", () => {
   assert.match(workflow, /release:\n\s+needs: test\n\s+if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
-  assert.ok(workflow.includes('gh release view "$TAG"'));
-  assert.ok(workflow.includes("if: steps.exists.outputs.released == 'false'"));
+  assert.ok(workflow.includes('gh release delete "$TAG" --cleanup-tag --yes'), "a release of the same version is replaced");
+  assert.ok(!workflow.includes("released == 'false'"), "publishing is never skipped");
   for (const check of ["composer test:coverage", "composer lint", "composer compat", "npm run test:js"]) {
     assert.ok(workflow.includes(check), check);
   }

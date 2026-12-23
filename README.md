@@ -86,7 +86,7 @@ writes `dist/swiss-shipping-labels-wporg.zip` and
 differs between them.
 
 `.github/workflows/release.yml` runs all checks on every push. On `main` it
-publishes both zips as the release `v<Version>` when that version is new: raise
+publishes both zips as the release `v<Version>`, replacing it when the version did not change. For a new version, raise
 `Version` in `swiss-shipping-labels.php` and `Stable tag` in `readme.txt`
 together.
 
