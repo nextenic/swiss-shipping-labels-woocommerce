@@ -274,3 +274,19 @@ msgstr "Etikette öffnen"
 
 msgid "Open label (print, download)"
 msgstr "Etikette öffnen (drucken, herunterladen)"
+
+msgid "Fulfill with Swiss Post tracking"
+msgstr "Mit Swiss-Post-Tracking ausführen"
+
+msgid "%d order fulfilled with Swiss Post tracking."
+msgid_plural "%d orders fulfilled with Swiss Post tracking."
+msgstr[0] "%d Bestellung mit Swiss-Post-Tracking ausgeführt."
+msgstr[1] "%d Bestellungen mit Swiss-Post-Tracking ausgeführt."
+
+msgid "%d order skipped: it has no Swiss Post label yet or could not be updated."
+msgid_plural "%d orders skipped: they have no Swiss Post label yet or could not be updated."
+msgstr[0] "%d Bestellung übersprungen: Sie hat noch kein Swiss-Post-Etikett oder konnte nicht aktualisiert werden."
+msgstr[1] "%d Bestellungen übersprungen: Sie haben noch kein Swiss-Post-Etikett oder konnten nicht aktualisiert werden."
+
+msgid "The orders could not be fulfilled."
+msgstr "Die Bestellungen konnten nicht ausgeführt werden."

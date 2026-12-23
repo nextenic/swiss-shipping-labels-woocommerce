@@ -20,6 +20,16 @@ class Swisslabels_Order_Actions {
 	const DIALOG_ACTIONS = array( 'swisslabels_parcel_labels', 'swisslabels_webstamps' );
 
 	/**
+	 * Bulk and order action that completes orders with the tracking number of their label.
+	 */
+	const FULFILL_ACTION = 'swisslabels_fulfill';
+
+	/**
+	 * Orders per fulfill call, the service's limit.
+	 */
+	const MAX_FULFILL = 50;
+
+	/**
 	 * Connector.
 	 *
 	 * @var Swisslabels_Connector
@@ -53,6 +63,7 @@ class Swisslabels_Order_Actions {
 		add_action( 'woocommerce_order_action_swisslabels_create_label', array( $this, 'handle_order_action' ) );
 		add_action( 'woocommerce_order_action_swisslabels_create_webstamp', array( $this, 'handle_order_action' ) );
 		add_action( 'woocommerce_order_action_swisslabels_open_order', array( $this, 'handle_order_action' ) );
+		add_action( 'woocommerce_order_action_' . self::FULFILL_ACTION, array( $this, 'handle_fulfill_order_action' ) );
 		add_action( 'add_meta_boxes', array( $this, 'add_meta_box' ) );
 		add_action( 'admin_notices', array( $this, 'bulk_notice' ) );
 	}
@@ -166,7 +177,7 @@ class Swisslabels_Order_Actions {
 	}
 
 	/**
-	 * Adds "Create Swiss Post label", "Create WebStamp" and "Open in Swiss Shipping Labels" to the order actions dropdown.
+	 * Adds "Create Swiss Post label", "Create WebStamp", "Fulfill with Swiss Post tracking" and "Open in Swiss Shipping Labels" to the order actions dropdown.
 	 *
 	 * @param array $actions Order actions.
 	 * @return array
@@ -174,8 +185,36 @@ class Swisslabels_Order_Actions {
 	public function add_order_action( $actions ) {
 		$actions['swisslabels_create_label']    = __( 'Create Swiss Post label', 'swiss-shipping-labels' );
 		$actions['swisslabels_create_webstamp'] = __( 'Create WebStamp', 'swiss-shipping-labels' );
+		$actions[ self::FULFILL_ACTION ]        = __( 'Fulfill with Swiss Post tracking', 'swiss-shipping-labels' );
 		$actions['swisslabels_open_order']      = __( 'Open in Swiss Shipping Labels', 'swiss-shipping-labels' );
 		return $actions;
+	}
+
+	/**
+	 * Fulfills this order with the tracking number of its label, then returns to the order with the result.
+	 *
+	 * @param WC_Order $order Order.
+	 * @return void
+	 */
+	public function handle_fulfill_order_action( $order ) {
+		$this->redirect( $this->fulfill( array( $order->get_id() ), (string) wp_get_referer() ) );
+	}
+
+	/**
+	 * Asks the service to fulfill the orders with their labels' tracking numbers.
+	 *
+	 * @param int[]  $ids      Order ids.
+	 * @param string $redirect Page to return to.
+	 * @return string $redirect with the result (fulfilled and skipped counts), or with the error flag.
+	 */
+	private function fulfill( array $ids, $redirect ) {
+		$ids  = array_slice( array_values( array_filter( array_map( 'absint', $ids ) ) ), 0, self::MAX_FULFILL );
+		$data = ( current_user_can( 'manage_woocommerce' ) && $ids ) ? $this->connector->signed_post( '/api/woo/fulfill', array( 'orderIds' => $ids ) ) : null;
+		if ( ! is_array( $data ) || ! isset( $data['fulfilled'], $data['skipped'] ) || ! is_array( $data['fulfilled'] ) || ! is_array( $data['skipped'] ) ) {
+			return add_query_arg( 'swisslabels_fulfill_error', '1', $redirect );
+		}
+		$redirect = add_query_arg( 'swisslabels_fulfilled', count( $data['fulfilled'] ), $redirect );
+		return add_query_arg( 'swisslabels_skipped', count( $data['skipped'] ), $redirect );
 	}
 
 	/**
@@ -210,6 +249,7 @@ class Swisslabels_Order_Actions {
 	public function add_bulk_action( $actions ) {
 		$actions['swisslabels_parcel_labels'] = __( 'Create Swiss Post parcel labels', 'swiss-shipping-labels' );
 		$actions['swisslabels_webstamps']     = __( 'Create WebStamps', 'swiss-shipping-labels' );
+		$actions[ self::FULFILL_ACTION ]      = __( 'Fulfill with Swiss Post tracking', 'swiss-shipping-labels' );
 		$actions[ self::ACTION ]              = __( 'Open in Swiss Shipping Labels', 'swiss-shipping-labels' );
 		return $actions;
 	}
@@ -224,6 +264,9 @@ class Swisslabels_Order_Actions {
 	 * @return string The app URL, or the list URL with an error flag.
 	 */
 	public function handle_bulk_action( $redirect, $action, $ids ) {
+		if ( self::FULFILL_ACTION === $action ) {
+			return $this->fulfill( $ids, $redirect );
+		}
 		if ( self::ACTION !== $action && ! in_array( $action, self::DIALOG_ACTIONS, true ) ) {
 			return $redirect;
 		}
@@ -237,9 +280,26 @@ class Swisslabels_Order_Actions {
 	 * @return void
 	 */
 	public function bulk_notice() {
-		if ( ! isset( $_GET['swisslabels_error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only, counts are cast to int.
+		if ( isset( $_GET['swisslabels_fulfilled'], $_GET['swisslabels_skipped'] ) ) {
+			$done    = absint( $_GET['swisslabels_fulfilled'] );
+			$skipped = absint( $_GET['swisslabels_skipped'] );
+			/* translators: %d: number of orders */
+			$text = sprintf( _n( '%d order fulfilled with Swiss Post tracking.', '%d orders fulfilled with Swiss Post tracking.', $done, 'swiss-shipping-labels' ), $done );
+			if ( $skipped > 0 ) {
+				/* translators: %d: number of orders */
+				$text .= ' ' . sprintf( _n( '%d order skipped: it has no Swiss Post label yet or could not be updated.', '%d orders skipped: they have no Swiss Post label yet or could not be updated.', $skipped, 'swiss-shipping-labels' ), $skipped );
+			}
+			echo '<div class="notice notice-' . ( $skipped > 0 ? 'warning' : 'success' ) . ' is-dismissible"><p>' . esc_html( $text ) . '</p></div>';
+		}
+		if ( isset( $_GET['swisslabels_fulfill_error'] ) ) {
+			$text = __( 'The orders could not be fulfilled.', 'swiss-shipping-labels' ) . ' ' . $this->connector->last_error();
+			echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( trim( $text ) ) . '</p></div>';
+		}
+		if ( ! isset( $_GET['swisslabels_error'] ) ) {
 			return;
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$text = __( 'Swiss Shipping Labels could not be opened.', 'swiss-shipping-labels' ) . ' ' . $this->connector->last_error();
 		echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( trim( $text ) ) . '</p></div>';
 	}
@@ -272,7 +332,7 @@ class Swisslabels_Order_Actions {
 			echo '<div class="swisslabels-box"><p>' . esc_html( $tracking['number'] ) . '</p>';
 			$menu = self::label_menu_url( $tracking );
 			if ( '' !== $menu ) {
-				echo '<p><a class="button swisslabels-box-link" href="' . esc_url( $menu ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Open label (print, download)', 'swiss-shipping-labels' ) . '</a></p>';
+				echo '<p><a class="swisslabels-box-link swisslabels-box-link--primary" href="' . esc_url( $menu ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Open label (print, download)', 'swiss-shipping-labels' ) . '</a></p>';
 			}
 			if ( ! empty( $tracking['url'] ) ) {
 				echo '<p><a class="swisslabels-box-link" href="' . esc_url( $tracking['url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Track parcel', 'swiss-shipping-labels' ) . '</a></p>';

@@ -272,3 +272,21 @@ msgstr ""
 
 msgid "Open label (print, download)"
 msgstr ""
+
+msgid "Fulfill with Swiss Post tracking"
+msgstr ""
+
+#. translators: %d: number of orders
+msgid "%d order fulfilled with Swiss Post tracking."
+msgid_plural "%d orders fulfilled with Swiss Post tracking."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of orders
+msgid "%d order skipped: it has no Swiss Post label yet or could not be updated."
+msgid_plural "%d orders skipped: they have no Swiss Post label yet or could not be updated."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The orders could not be fulfilled."
+msgstr ""

@@ -566,6 +566,19 @@
 	color: var(--sl-black);
 }
 
+/* The main action of the box ("Open label"): black with yellow text, like the app's primary buttons. */
+.swisslabels-box-link--primary,
+.swisslabels-box-link--primary:hover,
+.swisslabels-box-link--primary:focus {
+	background: var(--sl-black);
+	color: var(--sl-yellow);
+	box-shadow: none;
+}
+
+.swisslabels-box-link--primary:hover {
+	opacity: 0.9;
+}
+
 /* ---------- Plugins screen: the setup notice keeps the WordPress look; only the target size is raised ---------- */
 
 .swisslabels-setup-notice .button {

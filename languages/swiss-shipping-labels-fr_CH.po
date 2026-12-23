@@ -274,3 +274,19 @@ msgstr "Ouvrir l’étiquette"
 
 msgid "Open label (print, download)"
 msgstr "Ouvrir l’étiquette (imprimer, télécharger)"
+
+msgid "Fulfill with Swiss Post tracking"
+msgstr "Expédier avec le suivi de la Poste Suisse"
+
+msgid "%d order fulfilled with Swiss Post tracking."
+msgid_plural "%d orders fulfilled with Swiss Post tracking."
+msgstr[0] "%d commande expédiée avec le suivi de la Poste Suisse."
+msgstr[1] "%d commandes expédiées avec le suivi de la Poste Suisse."
+
+msgid "%d order skipped: it has no Swiss Post label yet or could not be updated."
+msgid_plural "%d orders skipped: they have no Swiss Post label yet or could not be updated."
+msgstr[0] "%d commande ignorée : elle n'a pas encore d'étiquette de la Poste Suisse ou n'a pas pu être mise à jour."
+msgstr[1] "%d commandes ignorées : elles n'ont pas encore d'étiquette de la Poste Suisse ou n'ont pas pu être mises à jour."
+
+msgid "The orders could not be fulfilled."
+msgstr "Les commandes n'ont pas pu être expédiées."

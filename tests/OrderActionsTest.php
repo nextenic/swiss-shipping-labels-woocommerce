@@ -48,6 +48,7 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$this->assertNotFalse( has_filter( 'manage_edit-shop_order_columns', array( $this->actions, 'add_column' ) ) );
 		$this->assertNotFalse( has_action( 'manage_shop_order_posts_custom_column', array( $this->actions, 'render_column_legacy' ) ) );
 		$this->assertNotFalse( has_filter( 'woocommerce_order_actions', array( $this->actions, 'add_order_action' ) ) );
+		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_fulfill', array( $this->actions, 'handle_fulfill_order_action' ) ) );
 		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_create_label', array( $this->actions, 'handle_order_action' ) ) );
 		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_create_webstamp', array( $this->actions, 'handle_order_action' ) ) );
 		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_open_order', array( $this->actions, 'handle_order_action' ) ) );
@@ -66,6 +67,7 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 				'trash'                     => 'Move to Trash',
 				'swisslabels_parcel_labels' => 'Create Swiss Post parcel labels',
 				'swisslabels_webstamps'     => 'Create WebStamps',
+				'swisslabels_fulfill'       => 'Fulfill with Swiss Post tracking',
 				'swisslabels_create_labels' => 'Open in Swiss Shipping Labels',
 			),
 			$this->actions->add_bulk_action( array( 'trash' => 'Move to Trash' ) )
@@ -107,6 +109,78 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$this->can = false;
 		$this->assertSame( 'https://x/list?swisslabels_error=1', $this->actions->handle_bulk_action( 'https://x/list', 'swisslabels_create_labels', array( 1 ) ) );
 		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * Bulk fulfill sends the selected orders (at most 50) and returns to the list with the counts.
+	 *
+	 * @return void
+	 */
+	public function test_bulk_fulfill_sends_orders_and_returns_counts() {
+		$this->connect();
+		$this->respond(
+			200,
+			array(
+				'fulfilled' => array( 'woo-order:3', 'woo-order:9' ),
+				'skipped'   => array(
+					array(
+						'orderId' => 'woo-order:4',
+						'reason'  => 'no_label',
+					),
+				),
+			)
+		);
+		$ids = array_merge( array( '3', 9, 0, 4 ), range( 100, 160 ) );
+		$this->assertSame( 'https://x/list?swisslabels_fulfilled=2&swisslabels_skipped=1', $this->actions->handle_bulk_action( 'https://x/list', 'swisslabels_fulfill', $ids ) );
+		$this->assertCount( 1, $this->requests );
+		$this->assertStringEndsWith( '/api/woo/fulfill', $this->requests[0]['url'] );
+		$sent = json_decode( $this->requests[0]['args']['body'], true )['orderIds'];
+		$this->assertSame( array( 3, 9, 4 ), array_slice( $sent, 0, 3 ) );
+		$this->assertCount( 50, $sent );
+	}
+
+	/**
+	 * A failed call, a bad answer or a missing capability return with the error flag.
+	 *
+	 * @return void
+	 */
+	public function test_bulk_fulfill_errors() {
+		$this->connect();
+		$this->respond( 500, array( 'error' => 'down' ) );
+		$this->assertSame( 'https://x/list?swisslabels_fulfill_error=1', $this->actions->handle_bulk_action( 'https://x/list', 'swisslabels_fulfill', array( 1 ) ) );
+		$this->respond( 200, array( 'fulfilled' => 2 ) );
+		$this->assertSame( 'https://x/list?swisslabels_fulfill_error=1', $this->actions->handle_bulk_action( 'https://x/list', 'swisslabels_fulfill', array( 1 ) ) );
+		$this->can = false;
+		$this->assertSame( 'https://x/list?swisslabels_fulfill_error=1', $this->actions->handle_bulk_action( 'https://x/list', 'swisslabels_fulfill', array( 1 ) ) );
+		$this->assertCount( 2, $this->requests );
+	}
+
+	/**
+	 * The fulfill notice shows the counts, as success or as a warning when orders were skipped, and the error.
+	 *
+	 * @return void
+	 */
+	public function test_fulfill_notices() {
+		$_GET = array(
+			'swisslabels_fulfilled' => '2',
+			'swisslabels_skipped'   => '0',
+		);
+		$html = $this->capture( array( $this->actions, 'bulk_notice' ) );
+		$this->assertStringContainsString( 'notice-success', $html );
+		$this->assertStringContainsString( '2 orders fulfilled with Swiss Post tracking.', $html );
+		$_GET = array(
+			'swisslabels_fulfilled' => '1',
+			'swisslabels_skipped'   => '3<script>',
+		);
+		$html = $this->capture( array( $this->actions, 'bulk_notice' ) );
+		$this->assertStringContainsString( 'notice-warning', $html );
+		$this->assertStringContainsString( '1 order fulfilled with Swiss Post tracking. 3 orders skipped', $html );
+		$this->assertStringNotContainsString( '<script>', $html );
+		$_GET = array( 'swisslabels_fulfill_error' => '1' );
+		$this->options[ Swisslabels_Connector::OPT_ERROR ] = 'The store is not connected.';
+		$html = $this->capture( array( $this->actions, 'bulk_notice' ) );
+		$this->assertStringContainsString( 'notice-error', $html );
+		$this->assertStringContainsString( 'The orders could not be fulfilled. The store is not connected.', $html );
 	}
 
 	/**
@@ -242,7 +316,9 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$cell     = $this->capture( fn() => $this->actions->render_column_hpos( 'swisslabels_tracking', $this->order( $tracking, 'created' ) ) );
 		$this->assertStringContainsString( '<a class="swisslabels-open-label" href="https://swiss-shipping-labels.ch/label?token=a.b.c&menu=1" target="_blank" rel="noopener noreferrer">Open label</a>', $cell );
 		$box = $this->capture( fn() => $this->actions->render_box( $this->order( $tracking ) ) );
-		$this->assertStringContainsString( 'href="https://swiss-shipping-labels.ch/label?token=a.b.c&menu=1" target="_blank" rel="noopener noreferrer">Open label (print, download)</a>', $box );
+		// Brand button, not the WordPress "button" style.
+		$this->assertStringContainsString( '<a class="swisslabels-box-link swisslabels-box-link--primary" href="https://swiss-shipping-labels.ch/label?token=a.b.c&menu=1" target="_blank" rel="noopener noreferrer">Open label (print, download)</a>', $box );
+		$this->assertStringNotContainsString( 'class="button', $box );
 
 		$queued = $this->capture( fn() => $this->actions->render_column_hpos( 'swisslabels_tracking', $this->order( $tracking, 'queued' ) ) );
 		$this->assertStringNotContainsString( 'Open label', $queued );
@@ -359,6 +435,7 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 			array(
 				'swisslabels_create_label'    => 'Create Swiss Post label',
 				'swisslabels_create_webstamp' => 'Create WebStamp',
+				'swisslabels_fulfill'         => 'Fulfill with Swiss Post tracking',
 				'swisslabels_open_order'      => 'Open in Swiss Shipping Labels',
 			),
 			$this->actions->add_order_action( array() )
@@ -388,5 +465,31 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 
 		$this->assertSame( array( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=55', 'https://x/order?swisslabels_error=1' ), $redirects );
 		$this->assertCount( 1, $this->requests );
+	}
+	/**
+	 * The order action fulfills this order and returns to it with the result.
+	 *
+	 * @return void
+	 */
+	public function test_handle_fulfill_order_action() {
+		$redirects = array();
+		$actions   = Mockery::mock( Swisslabels_Order_Actions::class, array( new Swisslabels_Connector() ) )->makePartial()->shouldAllowMockingProtectedMethods();
+		$actions->shouldReceive( 'redirect' )->andReturnUsing(
+			function ( $url ) use ( &$redirects ) {
+				$redirects[] = $url;
+			}
+		);
+		Functions\when( 'wp_get_referer' )->justReturn( 'https://x/order' );
+		$this->connect();
+		$this->respond(
+			200,
+			array(
+				'fulfilled' => array( 'woo-order:55' ),
+				'skipped'   => array(),
+			)
+		);
+		$actions->handle_fulfill_order_action( $this->order( '' ) );
+		$this->assertSame( array( 'https://x/order?swisslabels_fulfilled=1&swisslabels_skipped=0' ), $redirects );
+		$this->assertSame( array( 55 ), json_decode( $this->requests[0]['args']['body'], true )['orderIds'] );
 	}
 }
