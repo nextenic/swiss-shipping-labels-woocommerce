@@ -1,0 +1,127 @@
+{
+	"translation-revision-date": "2026-12-22 00:00+0000",
+	"generator": "Swiss Shipping Labels",
+	"domain": "messages",
+	"locale_data": {
+		"messages": {
+			"": {
+				"domain": "messages",
+				"lang": "de_CH",
+				"plural-forms": "nplurals=2; plural=(n != 1);"
+			},
+			"Order not found": [
+				"Bestellung nicht gefunden"
+			],
+			"The order is cancelled": [
+				"Die Bestellung ist storniert"
+			],
+			"No shipping address": [
+				"Keine Lieferadresse"
+			],
+			"A label is already queued": [
+				"Eine Etikette ist bereits in der Warteschlange"
+			],
+			"Already has a label": [
+				"Hat bereits eine Etikette"
+			],
+			"Monthly label limit reached": [
+				"Monatliches Etikettenlimit erreicht"
+			],
+			"The request failed. Please try again.": [
+				"Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+			],
+			"Your plan has no monthly limit.": [
+				"Ihr Abo hat kein monatliches Limit."
+			],
+			"%1$d of %2$d labels left this month.": [
+				"Noch %1$d von %2$d Etiketten in diesem Monat."
+			],
+			"Create WebStamps": [
+				"WebStamps erstellen"
+			],
+			"Create Swiss Post labels": [
+				"Swiss-Post-Etiketten erstellen"
+			],
+			"Select at least one order first.": [
+				"Wählen Sie zuerst mindestens eine Bestellung aus."
+			],
+			"Close": [
+				"Schliessen"
+			],
+			"Loading": [
+				"Wird geladen"
+			],
+			"Open Swiss Shipping Labels to choose a plan": [
+				"Swiss Shipping Labels öffnen, um ein Abo zu wählen"
+			],
+			"Connect your store": [
+				"Shop verbinden"
+			],
+			"The Swiss Post column shows Queued first, then Label created with the tracking link. Reload the orders list to see the latest status.": [
+				"Die Spalte «Swiss Post» zeigt zuerst «In Warteschlange», danach «Etikett erstellt» mit dem Tracking-Link. Laden Sie die Bestellliste neu, um den aktuellen Status zu sehen."
+			],
+			"Skipped orders:": [
+				"Übersprungene Bestellungen:"
+			],
+			"WebStamp product": [
+				"WebStamp-Produkt"
+			],
+			"File format": [
+				"Dateiformat"
+			],
+			"Delivery method": [
+				"Versandart"
+			],
+			"Label format: %1$s, %2$s. You change it in the app settings.": [
+				"Etikettenformat: %1$s, %2$s. Sie ändern es in den App-Einstellungen."
+			],
+			"WebStamps are not set up yet. Add your WebStamp credentials in Swiss Shipping Labels first.": [
+				"WebStamps sind noch nicht eingerichtet. Hinterlegen Sie zuerst Ihre WebStamp-Zugangsdaten in Swiss Shipping Labels."
+			],
+			"Swiss Post labels are not set up yet. Finish the setup in Swiss Shipping Labels first.": [
+				"Swiss-Post-Etiketten sind noch nicht eingerichtet. Schliessen Sie zuerst die Einrichtung in Swiss Shipping Labels ab."
+			],
+			"These orders cannot be sent and are skipped:": [
+				"Diese Bestellungen können nicht versendet werden und werden übersprungen:"
+			],
+			"Cancel": [
+				"Abbrechen"
+			],
+			"Create labels": [
+				"Etiketten erstellen"
+			],
+			"%d label is being created.": [
+				"%d Etikett wird erstellt.",
+				"%d Etiketten werden erstellt."
+			],
+			"%d order selected": [
+				"%d Bestellung ausgewählt",
+				"%d Bestellungen ausgewählt"
+			],
+			"Could not be queued. Try again.": [
+				"Konnte nicht in die Warteschlange gestellt werden. Bitte erneut versuchen."
+			],
+			"International parcels need a higher plan": [
+				"Internationale Pakete erfordern ein höheres Abo"
+			],
+			"No international delivery method is enabled": [
+				"Keine internationale Versandart ist aktiviert"
+			],
+			"Delivery method for orders abroad": [
+				"Versandart für Bestellungen ins Ausland"
+			],
+			"Notifications": [
+				"Benachrichtigungen"
+			],
+			"No notifications": [
+				"Keine Benachrichtigungen"
+			],
+			"Basic (proof of posting and delivery info)": [
+				"Basis (Aufgabebestätigung und Zustellinfo)"
+			],
+			"Full tracking (all status updates)": [
+				"Vollständiges Tracking (alle Statusmeldungen)"
+			]
+		}
+	}
+}

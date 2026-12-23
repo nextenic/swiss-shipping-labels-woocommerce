@@ -1,0 +1,127 @@
+{
+	"translation-revision-date": "2026-12-22 00:00+0000",
+	"generator": "Swiss Shipping Labels",
+	"domain": "messages",
+	"locale_data": {
+		"messages": {
+			"": {
+				"domain": "messages",
+				"lang": "fr_CH",
+				"plural-forms": "nplurals=2; plural=(n != 1);"
+			},
+			"Order not found": [
+				"Commande introuvable"
+			],
+			"The order is cancelled": [
+				"La commande est annulée"
+			],
+			"No shipping address": [
+				"Pas d'adresse de livraison"
+			],
+			"A label is already queued": [
+				"Une étiquette est déjà en attente"
+			],
+			"Already has a label": [
+				"A déjà une étiquette"
+			],
+			"Monthly label limit reached": [
+				"Limite mensuelle d'étiquettes atteinte"
+			],
+			"The request failed. Please try again.": [
+				"La requête a échoué. Veuillez réessayer."
+			],
+			"Your plan has no monthly limit.": [
+				"Votre abonnement n'a pas de limite mensuelle."
+			],
+			"%1$d of %2$d labels left this month.": [
+				"Encore %1$d étiquettes sur %2$d ce mois-ci."
+			],
+			"Create WebStamps": [
+				"Créer des WebStamps"
+			],
+			"Create Swiss Post labels": [
+				"Créer des étiquettes Poste suisse"
+			],
+			"Select at least one order first.": [
+				"Sélectionnez d'abord au moins une commande."
+			],
+			"Close": [
+				"Fermer"
+			],
+			"Loading": [
+				"Chargement"
+			],
+			"Open Swiss Shipping Labels to choose a plan": [
+				"Ouvrir Swiss Shipping Labels pour choisir un abonnement"
+			],
+			"Connect your store": [
+				"Connecter votre boutique"
+			],
+			"The Swiss Post column shows Queued first, then Label created with the tracking link. Reload the orders list to see the latest status.": [
+				"La colonne « Poste suisse » affiche d'abord « En attente », puis « Étiquette créée » avec le lien de suivi. Rechargez la liste des commandes pour voir l'état actuel."
+			],
+			"Skipped orders:": [
+				"Commandes ignorées :"
+			],
+			"WebStamp product": [
+				"Produit WebStamp"
+			],
+			"File format": [
+				"Format de fichier"
+			],
+			"Delivery method": [
+				"Mode de livraison"
+			],
+			"Label format: %1$s, %2$s. You change it in the app settings.": [
+				"Format d'étiquette : %1$s, %2$s. Vous le modifiez dans les réglages de l'application."
+			],
+			"WebStamps are not set up yet. Add your WebStamp credentials in Swiss Shipping Labels first.": [
+				"Les WebStamps ne sont pas encore configurés. Ajoutez d'abord vos identifiants WebStamp dans Swiss Shipping Labels."
+			],
+			"Swiss Post labels are not set up yet. Finish the setup in Swiss Shipping Labels first.": [
+				"Les étiquettes Poste suisse ne sont pas encore configurées. Terminez d'abord la configuration dans Swiss Shipping Labels."
+			],
+			"These orders cannot be sent and are skipped:": [
+				"Ces commandes ne peuvent pas être expédiées et sont ignorées :"
+			],
+			"Cancel": [
+				"Annuler"
+			],
+			"Create labels": [
+				"Créer les étiquettes"
+			],
+			"%d label is being created.": [
+				"%d étiquette est en cours de création.",
+				"%d étiquettes sont en cours de création."
+			],
+			"%d order selected": [
+				"%d commande sélectionnée",
+				"%d commandes sélectionnées"
+			],
+			"Could not be queued. Try again.": [
+				"Mise en attente impossible. Veuillez réessayer."
+			],
+			"International parcels need a higher plan": [
+				"Les colis internationaux nécessitent un abonnement supérieur"
+			],
+			"No international delivery method is enabled": [
+				"Aucun mode de livraison international n'est activé"
+			],
+			"Delivery method for orders abroad": [
+				"Mode de livraison pour les commandes à l'étranger"
+			],
+			"Notifications": [
+				"Notifications"
+			],
+			"No notifications": [
+				"Aucune notification"
+			],
+			"Basic (proof of posting and delivery info)": [
+				"Basique (preuve de dépôt et infos de livraison)"
+			],
+			"Full tracking (all status updates)": [
+				"Suivi complet (tous les statuts)"
+			]
+		}
+	}
+}

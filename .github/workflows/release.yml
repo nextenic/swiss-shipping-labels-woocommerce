@@ -1,0 +1,93 @@
+# Runs in the public plugin repository (copied there from the main
+# repository's woocommerce/ folder). Tests the plugin on every push; on main
+# it builds both zips with bin/build-zip.py and publishes them as the GitHub
+# release v<Version>, once per version. Raise "Version" in
+# swiss-shipping-labels.php and "Stable tag" in readme.txt to release.
+
+name: Test and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: pcov
+          tools: composer
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install
+        run: |
+          composer install --no-interaction --no-progress
+          npm ci
+
+      - name: PHP tests with 100 % coverage
+        run: composer test:coverage
+
+      - name: Coding standards
+        run: composer lint
+
+      - name: PHP 7.4 to 8.4 compatibility
+        run: composer compat
+
+      - name: Dialog script tests
+        run: npm run test:js
+
+  release:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^ \* Version: *\([0-9.]*\).*/\1/p' swiss-shipping-labels.php)
+          stable=$(sed -n 's/^Stable tag: *\([0-9.]*\).*/\1/p' readme.txt)
+          if [ -z "$version" ] || [ "$version" != "$stable" ]; then
+            echo "Version ($version) and Stable tag ($stable) must match." >&2
+            exit 1
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether this version is released
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "$TAG is already released."
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the zips
+        if: steps.exists.outputs.released == 'false'
+        run: python3 bin/build-zip.py
+
+      - name: Publish the release
+        if: steps.exists.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" dist/swiss-shipping-labels-wporg.zip dist/swiss-shipping-labels-woocommerce.zip --target "$GITHUB_SHA" --title "$TAG" --generate-notes

@@ -1,0 +1,918 @@
+/*
+ * Swiss Shipping Labels admin styles: our own elements only, in the look of the web app.
+ *
+ * Tokens are copied from the web app:
+ *   frontends/web/tailwind.config.js    swiss.yellow, swiss.black, swiss.surface, font families
+ *   frontends/web/components/AdminModal.jsx  modal header, footer, radii, shadow
+ *   frontends/web/components/SimpleSelect.jsx  dropdown trigger and list
+ *   frontends/web/components/OrdersTable.jsx   badges (Paid, Unfulfilled, Created) and buttons
+ * Fonts are self-hosted in assets/fonts (SIL Open Font License 1.1): Inter for the UI,
+ * Bricolage Grotesque 800 for the wordmark. No external requests.
+ */
+
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("fonts/inter-latin-var.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Bricolage Grotesque";
+	font-style: normal;
+	font-weight: 800;
+	font-display: swap;
+	src: url("fonts/bricolage-grotesque-latin-800.woff2") format("woff2");
+}
+
+:root {
+	--sl-yellow: #ffd800;
+	--sl-black: #000;
+	--sl-surface: #f1f2f4;
+	--sl-gray-50: #f9fafb;
+	--sl-gray-100: #f3f4f6;
+	--sl-gray-200: #e5e7eb;
+	--sl-gray-400: #9ca3af;
+	--sl-gray-500: #6b7280;
+	--sl-gray-700: #374151;
+	--sl-modal-line: #e3e3e3;
+	--sl-modal-head: #f3f3f3;
+	--sl-green-bg: #dcfce7;
+	--sl-green-ink: #15803d;
+	--sl-red-bg: #fee2e2;
+	--sl-red-ink: #b91c1c;
+	--sl-amber-bg: #fef9c3;
+	--sl-amber-ink: #a16207;
+	--sl-radius-card: 16px;
+	--sl-radius-control: 12px;
+	--sl-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.08);
+	--sl-font-ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+	--sl-font-brand: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------- Badges (orders list, status card): pills like Paid and Unfulfilled in the app ---------- */
+
+.swisslabels-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 8px;
+	border-radius: 9999px;
+	background: var(--sl-green-bg);
+	color: var(--sl-green-ink);
+	font: 600 12px/16px var(--sl-font-ui);
+	white-space: nowrap;
+}
+
+.swisslabels-badge::before {
+	content: "";
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+	background: currentcolor;
+}
+
+.swisslabels-badge--off {
+	background: var(--sl-gray-100);
+	color: #4b5563;
+}
+
+.swisslabels-badge--queued {
+	background: var(--sl-amber-bg);
+	color: var(--sl-amber-ink);
+}
+
+.swisslabels-badge--failed {
+	background: var(--sl-red-bg);
+	color: var(--sl-red-ink);
+}
+
+/* "Created" in the app: brand yellow, black text, no dot. */
+.swisslabels-badge--created {
+	padding: 3px 10px;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	background: var(--sl-yellow);
+	color: var(--sl-black);
+}
+
+.swisslabels-badge--created::before {
+	display: none;
+}
+
+/* ---------- Orders list cell ---------- */
+
+.swisslabels-cell {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	font-family: var(--sl-font-ui);
+}
+
+.swisslabels-track,
+.swisslabels-box-link {
+	font-family: var(--sl-font-ui);
+}
+
+/* "Open label" in the orders list: a small black pill, 44 px tall tap area. */
+.swisslabels-open-label {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 12px;
+	border-radius: 999px;
+	background: var(--sl-black);
+	color: var(--sl-yellow);
+	font-family: var(--sl-font-ui);
+	font-size: 12px;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.swisslabels-open-label:hover,
+.swisslabels-open-label:focus {
+	color: var(--sl-yellow);
+	opacity: 0.85;
+}
+
+.swisslabels-track {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	color: var(--sl-black);
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	word-break: break-all;
+}
+
+.swisslabels-track::after {
+	content: "";
+	flex: none;
+	width: 14px;
+	height: 14px;
+	background: currentcolor;
+	/* The app's "open in new tab" icon (OrdersTable.jsx). */
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cline x1='10' y1='14' x2='21' y2='3'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cline x1='10' y1='14' x2='21' y2='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.swisslabels-track-number {
+	font: 600 12px/16px var(--sl-font-ui);
+	color: var(--sl-black);
+}
+
+.swisslabels-track:hover,
+.swisslabels-track:focus {
+	color: var(--sl-black);
+	text-decoration-thickness: 2px;
+}
+
+/* ---------- Buttons: the app's primary (black, yellow text), secondary and critical buttons ---------- */
+
+.swisslabels-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	box-sizing: border-box;
+	min-height: 44px;
+	padding: 0 20px;
+	border: 0;
+	border-radius: var(--sl-radius-control);
+	font: 700 14px/20px var(--sl-font-ui);
+	text-decoration: none;
+	cursor: pointer;
+	transition: opacity 0.15s, background-color 0.15s;
+}
+
+.swisslabels-btn--primary {
+	background: var(--sl-black);
+	color: var(--sl-yellow);
+	box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
+.swisslabels-btn--primary:hover:not(:disabled),
+.swisslabels-btn--primary:focus:not(:disabled) {
+	background: var(--sl-black);
+	color: var(--sl-yellow);
+	opacity: 0.9;
+}
+
+.swisslabels-btn--secondary,
+.swisslabels-btn--danger {
+	background: #fff;
+	color: var(--sl-black);
+	font-weight: 600;
+	box-shadow: 0 0 0 1px var(--sl-gray-200);
+}
+
+.swisslabels-btn--secondary:hover:not(:disabled),
+.swisslabels-btn--secondary:focus:not(:disabled) {
+	background: var(--sl-gray-50);
+	color: var(--sl-black);
+}
+
+.swisslabels-btn--danger {
+	color: var(--sl-red-ink);
+	box-shadow: 0 0 0 1px #fecaca;
+}
+
+.swisslabels-btn--danger:hover:not(:disabled),
+.swisslabels-btn--danger:focus:not(:disabled) {
+	background: #fef2f2;
+	color: var(--sl-red-ink);
+}
+
+.swisslabels-btn--danger-solid {
+	background: #c70a24;
+	color: #fff;
+}
+
+.swisslabels-btn--danger-solid:hover:not(:disabled),
+.swisslabels-btn--danger-solid:focus:not(:disabled) {
+	background: #a30a1f;
+	color: #fff;
+}
+
+.swisslabels-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.swisslabels-btn:focus-visible,
+.swisslabels-box-link:focus-visible,
+.swisslabels-track:focus-visible,
+.swisslabels-modal a:focus-visible,
+.swisslabels-modal__close:focus-visible,
+.swisslabels-select__trigger:focus-visible,
+.swisslabels-select__option:focus-visible {
+	outline: 2px solid var(--sl-black);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 4px var(--sl-yellow);
+}
+
+.swisslabels-spinner {
+	display: inline-block;
+	flex: none;
+	width: 14px;
+	height: 14px;
+	box-sizing: border-box;
+	border: 2px solid currentcolor;
+	border-right-color: transparent;
+	border-radius: 9999px;
+	animation: swisslabels-spin 0.8s linear infinite;
+}
+
+@keyframes swisslabels-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.swisslabels-spinner {
+		animation-duration: 2.4s;
+	}
+
+	.swisslabels-btn {
+		transition: none;
+	}
+}
+
+/* ---------- Plugin page: the app frame (yellow header, grey surface, white cards) ---------- */
+
+.swisslabels-wrap {
+	max-width: 1240px;
+	margin: 20px 20px 0 2px;
+	font-family: var(--sl-font-ui);
+	color: var(--sl-black);
+}
+
+.swisslabels-app {
+	overflow: hidden;
+	border-radius: var(--sl-radius-card);
+	background: var(--sl-surface);
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.swisslabels-header {
+	padding: 12px 16px;
+	background: var(--sl-yellow);
+	border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.swisslabels-wrap h1.swisslabels-title {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	color: var(--sl-black);
+	font: 800 18px/1 var(--sl-font-brand);
+	letter-spacing: -0.03em;
+}
+
+.swisslabels-wrap .swisslabels-logo {
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border-radius: 8px;
+	object-fit: cover;
+}
+
+.swisslabels-main {
+	display: grid;
+	gap: 16px;
+	padding: 16px;
+}
+
+.swisslabels-main > * {
+	margin: 0;
+}
+
+.swisslabels-card {
+	overflow: hidden;
+	border-radius: var(--sl-radius-card);
+	background: #fff;
+	box-shadow: var(--sl-shadow-soft), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+.swisslabels-card__head {
+	padding: 16px;
+	border-bottom: 1px solid var(--sl-gray-100);
+}
+
+.swisslabels-wrap .swisslabels-card h2 {
+	margin: 0;
+	padding: 0;
+	color: var(--sl-black);
+	font: 700 16px/24px var(--sl-font-ui);
+}
+
+.swisslabels-card__body {
+	padding: 16px;
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.swisslabels-card__body p {
+	margin: 0 0 16px;
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.swisslabels-card__body > :last-child {
+	margin-bottom: 0;
+}
+
+.swisslabels-wrap p.swisslabels-confirm {
+	font-weight: 700;
+	color: var(--sl-red-ink);
+}
+
+/* Reconnect confirm step: what happens and when to do it, above the buttons. */
+.swisslabels-reconnect {
+	margin: 0 0 16px;
+	padding: 12px 16px;
+	border-radius: 12px;
+	background: var(--sl-gray-50);
+	box-shadow: inset 0 0 0 1px var(--sl-gray-200);
+}
+
+.swisslabels-wrap .swisslabels-reconnect p {
+	margin: 0 0 8px;
+}
+
+.swisslabels-wrap .swisslabels-reconnect p:last-child {
+	margin-bottom: 0;
+}
+
+.swisslabels-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.swisslabels-actions form {
+	margin: 0;
+}
+
+/* WordPress notices on our page: banners in the app's look. */
+.swisslabels-main .notice {
+	margin: 0;
+	padding: 12px 16px;
+	border: 0;
+	border-radius: var(--sl-radius-control);
+	background: #f0fdf4;
+	color: #166534;
+	box-shadow: 0 0 0 1px #bbf7d0;
+}
+
+.swisslabels-main .notice p {
+	margin: 0;
+	padding: 0;
+	font: 500 14px/20px var(--sl-font-ui);
+}
+
+.swisslabels-main .notice-error {
+	background: #fef2f2;
+	color: #991b1b;
+	box-shadow: 0 0 0 1px #fecaca;
+}
+
+.swisslabels-main .notice-warning {
+	background: #fffbeb;
+	color: #92400e;
+	box-shadow: 0 0 0 1px #fde68a;
+}
+
+.swisslabels-status {
+	width: 100%;
+	border: 0;
+	border-collapse: collapse;
+}
+
+.swisslabels-status th,
+.swisslabels-status td {
+	padding: 12px 0;
+	border-bottom: 1px solid var(--sl-gray-100);
+	text-align: left;
+	vertical-align: top;
+}
+
+.swisslabels-status tr:last-child th,
+.swisslabels-status tr:last-child td {
+	border-bottom: 0;
+}
+
+.swisslabels-status th {
+	width: 40%;
+	padding-right: 16px;
+	color: var(--sl-gray-500);
+	font: 600 12px/20px var(--sl-font-ui);
+}
+
+.swisslabels-status td {
+	color: var(--sl-black);
+	font: 400 14px/20px var(--sl-font-ui);
+	word-break: break-word;
+}
+
+.swisslabels-status small {
+	font-family: var(--sl-font-ui);
+	color: var(--sl-gray-500);
+	font-size: 12px;
+}
+
+@media screen and (min-width: 640px) {
+	.swisslabels-header {
+		padding: 16px 24px;
+	}
+
+	.swisslabels-wrap h1.swisslabels-title {
+		font-size: 22px;
+	}
+
+	.swisslabels-wrap .swisslabels-logo {
+		width: 44px;
+		height: 44px;
+	}
+
+	.swisslabels-main {
+		padding: 24px;
+	}
+
+	.swisslabels-card__head {
+		padding: 16px 24px;
+	}
+
+	.swisslabels-card__body {
+		padding: 24px;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.swisslabels-wrap {
+		margin: 12px 10px 0;
+	}
+
+	.swisslabels-actions .swisslabels-btn {
+		width: 100%;
+	}
+
+	.swisslabels-actions form {
+		flex: 1 1 100%;
+	}
+
+	.swisslabels-status th {
+		width: 45%;
+	}
+}
+
+/* ---------- Order page: tracking box ---------- */
+
+.swisslabels-box {
+	font-family: var(--sl-font-ui);
+}
+
+.swisslabels-box p {
+	margin: 0 0 8px;
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+
+.swisslabels-box p:first-child {
+	font-weight: 700;
+}
+
+.swisslabels-box p:last-child {
+	margin-bottom: 0;
+}
+
+.swisslabels-box-link {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 44px;
+	padding: 8px 16px;
+	border-radius: var(--sl-radius-control);
+	background: #fff;
+	color: var(--sl-black);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	text-align: center;
+	text-decoration: none;
+	box-shadow: 0 0 0 1px var(--sl-gray-200);
+}
+
+.swisslabels-box-link:hover,
+.swisslabels-box-link:focus {
+	background: var(--sl-gray-50);
+	color: var(--sl-black);
+}
+
+/* ---------- Plugins screen: the setup notice keeps the WordPress look; only the target size is raised ---------- */
+
+.swisslabels-setup-notice .button {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 20px;
+}
+
+/* ---------- Create labels dialog (assets/dialog.js): AdminModal, bottom sheet on phones ---------- */
+
+html.swisslabels-modal-open {
+	overflow: hidden;
+}
+
+.swisslabels-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 100001;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.5);
+	font-family: var(--sl-font-ui);
+}
+
+.swisslabels-modal__panel {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: 100%;
+	max-height: 100%;
+	overflow: hidden;
+	border-radius: 16px 16px 0 0;
+	background: #fff;
+	color: #303030;
+	font-size: 14px;
+	line-height: 20px;
+	box-shadow: 0 20px 20px -8px rgba(26, 26, 26, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.swisslabels-modal__panel:focus {
+	outline: none;
+}
+
+.swisslabels-modal__head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 12px 12px 16px;
+	border-bottom: 1px solid var(--sl-modal-line);
+	background: var(--sl-modal-head);
+}
+
+.swisslabels-modal .swisslabels-dialog__icon {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	object-fit: cover;
+}
+
+.swisslabels-modal .swisslabels-modal__title {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	color: #303030;
+	font: 600 14px/20px var(--sl-font-ui);
+}
+
+.swisslabels-modal__close {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	margin: -8px -4px -8px 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: #4a4a4a;
+	cursor: pointer;
+}
+
+.swisslabels-modal__close:hover {
+	background: rgba(0, 0, 0, 0.05);
+}
+
+.swisslabels-modal__close svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+}
+
+.swisslabels-modal__body {
+	flex: 1;
+	min-height: 0;
+	padding: 16px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+}
+
+.swisslabels-modal__body > p {
+	margin: 0;
+}
+
+.swisslabels-modal__body > div,
+.swisslabels-dialog__form {
+	display: grid;
+	gap: 16px;
+}
+
+.swisslabels-modal__body p {
+	margin: 0;
+}
+
+.swisslabels-modal__body a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--sl-black);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.swisslabels-dialog__count {
+	color: var(--sl-gray-500);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.swisslabels-dialog__format {
+	color: var(--sl-gray-500);
+	font-size: 12px;
+}
+
+.swisslabels-dialog__loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	color: var(--sl-gray-500);
+}
+
+.swisslabels-modal__foot {
+	display: flex;
+	flex: none;
+	flex-direction: column-reverse;
+	gap: 8px;
+	padding: 12px 16px;
+	border-top: 1px solid var(--sl-modal-line);
+}
+
+.swisslabels-modal__foot .swisslabels-btn {
+	width: 100%;
+}
+
+.swisslabels-modal__foot .swisslabels-btn--secondary {
+	box-shadow: 0 0 0 1px var(--sl-modal-line);
+}
+
+/* Message boxes: the green plan box, warnings and errors of the app. */
+.swisslabels-note {
+	box-sizing: border-box;
+	padding: 12px 16px;
+	border-radius: var(--sl-radius-control);
+	background: #f0fdf4;
+	color: #166534;
+	font-size: 14px;
+	font-weight: 500;
+	box-shadow: 0 0 0 1px #bbf7d0;
+}
+
+.swisslabels-note--warning {
+	background: #fffbeb;
+	color: #92400e;
+	box-shadow: 0 0 0 1px #fde68a;
+}
+
+.swisslabels-note--error {
+	background: #fef2f2;
+	color: #991b1b;
+	box-shadow: 0 0 0 1px #fecaca;
+}
+
+.swisslabels-note p {
+	margin: 0 0 4px;
+}
+
+.swisslabels-note ul {
+	margin: 0 0 0 18px;
+	padding: 0;
+	list-style: disc;
+}
+
+.swisslabels-note > :last-child {
+	margin-bottom: 0;
+}
+
+/* Dropdown: SimpleSelect of the app, the list opens below the trigger. */
+.swisslabels-field__label {
+	display: block;
+	margin: 0 0 6px;
+	color: var(--sl-black);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+.swisslabels-select__trigger {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 16px;
+	border: 1px solid var(--sl-gray-200);
+	border-radius: var(--sl-radius-control);
+	background: var(--sl-gray-50);
+	color: var(--sl-black);
+	font: 400 14px/20px var(--sl-font-ui);
+	text-align: left;
+	cursor: pointer;
+	transition: border-color 0.15s, background-color 0.15s;
+}
+
+.swisslabels-select.is-open .swisslabels-select__trigger {
+	border-color: var(--sl-black);
+	background: #fff;
+	box-shadow: 0 0 0 2px rgba(255, 216, 0, 0.5);
+}
+
+.swisslabels-select__value {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.swisslabels-select__chevron {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: var(--sl-gray-400);
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	transition: transform 0.15s;
+}
+
+.swisslabels-select.is-open .swisslabels-select__chevron {
+	transform: rotate(180deg);
+}
+
+.swisslabels-select__list {
+	margin-top: 4px;
+	padding: 4px 0;
+	overflow: hidden;
+	border-radius: var(--sl-radius-control);
+	background: #fff;
+	box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.swisslabels-select__option {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 12px 16px;
+	border: 0;
+	background: transparent;
+	color: var(--sl-gray-700);
+	font: 400 14px/20px var(--sl-font-ui);
+	text-align: left;
+	cursor: pointer;
+}
+
+.swisslabels-select__option:hover {
+	background: var(--sl-gray-50);
+}
+
+.swisslabels-select__option.is-selected {
+	background: rgba(255, 216, 0, 0.2);
+	color: var(--sl-black);
+	font-weight: 600;
+}
+
+.swisslabels-select__option span {
+	flex: 1;
+	min-width: 0;
+}
+
+.swisslabels-select__check {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin-top: 3px;
+	fill: none;
+	stroke: var(--sl-black);
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+@media screen and (min-width: 640px) {
+	.swisslabels-modal {
+		align-items: center;
+		padding: 24px 16px;
+	}
+
+	.swisslabels-modal__panel {
+		max-width: 520px;
+		max-height: calc(100vh - 48px);
+		border-radius: 16px;
+	}
+
+	.swisslabels-modal__body {
+		padding: 24px;
+	}
+
+	.swisslabels-modal__foot {
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		padding: 12px 24px;
+	}
+
+	.swisslabels-modal__foot .swisslabels-btn {
+		width: auto;
+	}
+
+	.swisslabels-select__option {
+		min-height: 0;
+		padding: 8px 12px;
+		font-size: 12px;
+		line-height: 16px;
+	}
+}
+
+@media (pointer: coarse) {
+	.swisslabels-select__option {
+		min-height: 44px;
+	}
+}

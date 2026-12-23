@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/bootstrap.php" colors="true" failOnWarning="true" failOnRisky="true">
+	<php>
+		<ini name="memory_limit" value="1G"/>
+	</php>
+	<testsuites>
+		<testsuite name="plugin">
+			<directory>tests</directory>
+		</testsuite>
+	</testsuites>
+	<coverage processUncoveredFiles="true">
+		<include>
+			<file>swiss-shipping-labels.php</file>
+			<file>uninstall.php</file>
+			<directory suffix=".php">includes</directory>
+		</include>
+	</coverage>
+</phpunit>

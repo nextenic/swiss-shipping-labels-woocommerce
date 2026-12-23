@@ -1,0 +1,5 @@
+Inter (inter-latin-var.woff2): Copyright The Inter Project Authors (https://github.com/rsms/inter)
+Bricolage Grotesque (bricolage-grotesque-latin-800.woff2): Copyright The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+
+Both are licensed under the SIL Open Font License, Version 1.1, https://openfontlicense.org
+The fonts are bundled unmodified apart from subsetting to Latin.

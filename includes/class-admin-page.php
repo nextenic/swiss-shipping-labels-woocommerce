@@ -1,0 +1,390 @@
+<?php
+/**
+ * WooCommerce > Swiss Shipping Labels admin page.
+ *
+ * @package Swiss_Shipping_Labels
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Connect, open the app, delete the stored data and show the status of the connection.
+ */
+class Swisslabels_Admin_Page {
+
+	const SLUG          = 'swiss-shipping-labels';
+	const CAP           = 'manage_woocommerce';
+	const SUPPORT_EMAIL = 'contact@swiss-shipping-labels.ch';
+
+	/**
+	 * Connector.
+	 *
+	 * @var Swisslabels_Connector
+	 */
+	private $connector;
+
+	/**
+	 * Hook suffix returned by add_submenu_page(), empty until the menu is added.
+	 *
+	 * @var string
+	 */
+	private $hook_suffix = '';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Swisslabels_Connector $connector Connector.
+	 */
+	public function __construct( Swisslabels_Connector $connector ) {
+		$this->connector = $connector;
+	}
+
+	/**
+	 * Registers the hooks.
+	 *
+	 * @return void
+	 */
+	public function register() {
+		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_init', array( $this, 'maybe_finish_connect' ) );
+		add_action( 'admin_init', array( $this, 'maybe_sync_site' ) );
+		add_action( 'admin_post_swisslabels_connect', array( $this, 'handle_connect' ) );
+		add_action( 'admin_post_swisslabels_open_app', array( $this, 'handle_open_app' ) );
+		add_action( 'admin_post_swisslabels_delete_now', array( $this, 'handle_delete_now' ) );
+		add_filter( 'allowed_redirect_hosts', array( $this, 'allow_api_host' ) );
+	}
+
+	/**
+	 * Adds the page under WooCommerce.
+	 *
+	 * @return void
+	 */
+	public function add_menu() {
+		$this->hook_suffix = (string) add_submenu_page(
+			'woocommerce',
+			__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ),
+			__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ),
+			self::CAP,
+			self::SLUG,
+			array( $this, 'render' )
+		);
+	}
+
+	/**
+	 * Hook suffix of our page, for admin_enqueue_scripts.
+	 *
+	 * @return string
+	 */
+	public function hook_suffix() {
+		return $this->hook_suffix;
+	}
+
+	/**
+	 * Lets wp_safe_redirect() send the browser to the service.
+	 *
+	 * @param string[] $hosts Allowed redirect hosts.
+	 * @return string[]
+	 */
+	public function allow_api_host( $hosts ) {
+		$hosts[] = wp_parse_url( $this->connector->api_base(), PHP_URL_HOST );
+		return $hosts;
+	}
+
+	/**
+	 * Connect button: sends the merchant to the WooCommerce authorize page.
+	 *
+	 * @return void
+	 */
+	public function handle_connect() {
+		$this->guard( 'swisslabels_connect' );
+		$return_url = add_query_arg( 'swisslabels_nonce', wp_create_nonce( 'swisslabels_return' ), $this->page_url() );
+		$url        = $this->connector->start_connect( $return_url );
+		$this->redirect( '' === $url ? add_query_arg( 'swisslabels_notice', $this->start_failure(), $this->page_url() ) : $url );
+	}
+
+	/**
+	 * The notice for a refused connect start: the service says when the store does not answer over HTTPS.
+	 *
+	 * @return string certificate, unreachable or failed.
+	 */
+	private function start_failure() {
+		$failure = $this->connector->last_failure();
+		$code    = isset( $failure['body']['code'] ) ? $failure['body']['code'] : '';
+		$notices = array(
+			'store_certificate' => 'certificate',
+			'store_unreachable' => 'unreachable',
+		);
+		return isset( $notices[ $code ] ) ? $notices[ $code ] : 'failed';
+	}
+
+	/**
+	 * Open button and order links: sends the merchant to the web app with a fresh code.
+	 *
+	 * @return void
+	 */
+	public function handle_open_app() {
+		$this->guard( 'swisslabels_open_app' );
+		$order_id = isset( $_REQUEST['order'] ) ? absint( wp_unslash( $_REQUEST['order'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked in guard().
+		$url      = $this->connector->open_app_url( $order_id ? array( $order_id ) : array() );
+		$this->redirect( '' === $url ? add_query_arg( 'swisslabels_notice', 'open_failed', $this->page_url() ) : $url );
+	}
+
+	/**
+	 * Confirmed "Delete my data now": the service deletes the shop's data (plan 5.2c), then the plugin forgets the connection.
+	 *
+	 * @return void
+	 */
+	public function handle_delete_now() {
+		$this->guard( 'swisslabels_delete_now' );
+		$done = null !== $this->connector->signed_post( '/api/woo/delete-now' );
+		if ( $done ) {
+			$this->connector->purge();
+		}
+		$this->redirect( add_query_arg( 'swisslabels_notice', $done ? 'deleted' : 'delete_failed', $this->page_url() ) );
+	}
+
+	/**
+	 * Handles the return from WooCommerce's authorize page, then redirects to a clean URL.
+	 *
+	 * @return void
+	 */
+	public function maybe_finish_connect() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the nonce is verified below.
+		if ( ! isset( $_GET['page'], $_GET['success'] ) || self::SLUG !== $_GET['page'] || ! current_user_can( self::CAP ) ) {
+			return;
+		}
+		$nonce = isset( $_GET['swisslabels_nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['swisslabels_nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'swisslabels_return' ) ) {
+			$notice = 'failed';
+		} elseif ( '1' !== $_GET['success'] ) {
+			$notice = 'denied';
+		} else {
+			$notice = $this->connector->finish_connect() ? 'connected' : 'failed';
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$this->redirect( add_query_arg( 'swisslabels_notice', $notice, $this->page_url() ) );
+	}
+
+	/**
+	 * Admin page loads: tells the service when the store moved to another domain (throttled in the connector).
+	 *
+	 * @return void
+	 */
+	public function maybe_sync_site() {
+		if ( current_user_can( self::CAP ) ) {
+			$this->connector->sync_site();
+		}
+	}
+
+	/**
+	 * Prints the page.
+	 *
+	 * @return void
+	 */
+	public function render() {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'swiss-shipping-labels' ), '', array( 'response' => 403 ) );
+		}
+		$connected = $this->connector->is_connected();
+		$problem   = $this->connector->connect_problem();
+		$supported = '' === $problem;
+		echo '<div class="wrap swisslabels-wrap"><div class="swisslabels-app"><header class="swisslabels-header"><h1 class="swisslabels-title"><img class="swisslabels-logo" src="' . esc_url( Swisslabels_Assets::url( 'icon-128.png' ) ) . '" alt="" width="44" height="44"><span>' . esc_html__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ) . '</span></h1></header><main class="swisslabels-main">';
+		$this->render_notices( $problem );
+		echo '<section class="swisslabels-card"><div class="swisslabels-card__body"><p>' . esc_html__( 'Create Swiss Post labels and WebStamps for your orders in the Swiss Shipping Labels app.', 'swiss-shipping-labels' ) . '</p>';
+		if ( $connected && $supported && isset( $_GET['swisslabels_confirm_reconnect'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows the confirm step; the reconnect itself checks its nonce.
+			$this->render_reconnect_confirm();
+		} else {
+			echo '<div class="swisslabels-actions">';
+			if ( $connected ) {
+				$this->render_button( 'swisslabels_open_app', __( 'Open Swiss Shipping Labels', 'swiss-shipping-labels' ), 'primary', ' target="_blank"' );
+				if ( $supported ) {
+					echo '<a class="swisslabels-btn swisslabels-btn--secondary" href="' . esc_url( add_query_arg( 'swisslabels_confirm_reconnect', '1', $this->page_url() ) ) . '">' . esc_html__( 'Reconnect', 'swiss-shipping-labels' ) . '</a>';
+				}
+			} elseif ( $supported ) {
+				$this->render_button( 'swisslabels_connect', __( 'Connect', 'swiss-shipping-labels' ), 'primary', '' );
+			}
+			echo '</div>';
+		}
+		echo '</div></section>';
+		if ( $connected ) {
+			$this->render_delete_card();
+		}
+		$this->render_status( $connected );
+		echo '</main></div></div>';
+	}
+
+	/**
+	 * Prints admin notices for the current state.
+	 *
+	 * @param string $problem Why the site cannot be connected, '' when it can (see Swisslabels_Connector::connect_problem()).
+	 * @return void
+	 */
+	private function render_notices( $problem ) {
+		$address  = $this->connector->site_url();
+		$problems = array(
+			'subfolder' => __( 'This site is installed in a subfolder or has no host name. Swiss Shipping Labels needs a store at the root of its own domain.', 'swiss-shipping-labels' ),
+			/* translators: %s: the store address, e.g. http://shop.example.ch */
+			'https'     => sprintf( __( 'Your store address %s does not use HTTPS. Swiss Shipping Labels can only connect a store that runs on HTTPS with a valid SSL certificate. Install a certificate, then change the address to https:// under Settings > General.', 'swiss-shipping-labels' ), $address ),
+			/* translators: %s: the store address, e.g. https://localhost:8080 */
+			'public'    => sprintf( __( 'Your store address %s is not a public domain. Swiss Shipping Labels connects to your store over the internet, so it needs a public domain name with HTTPS and no port. Local addresses such as localhost, IP addresses and .local domains cannot be connected.', 'swiss-shipping-labels' ), $address ),
+		);
+		if ( isset( $problems[ $problem ] ) ) {
+			$this->render_notice( 'error', $problems[ $problem ] );
+		}
+		$messages = array(
+			/* translators: %s: the store address, e.g. https://shop.example.ch */
+			'certificate'   => array( 'error', sprintf( __( 'The SSL certificate of %s is not valid. It may be expired, self-signed or issued for another domain. Install a valid certificate, for example a free one from Let\'s Encrypt, then click Connect again.', 'swiss-shipping-labels' ), $address ) ),
+			/* translators: %s: the store address, e.g. https://shop.example.ch */
+			'unreachable'   => array( 'error', sprintf( __( 'Swiss Shipping Labels could not reach %s from the internet. Check that the domain points to this server, that HTTPS is running and that no firewall blocks access from the internet, then click Connect again.', 'swiss-shipping-labels' ), $address ) ),
+			'connected'     => array( 'success', __( 'Your store is connected.', 'swiss-shipping-labels' ) ),
+			'denied'        => array( 'warning', __( 'The connection was not approved. Click Connect to try again.', 'swiss-shipping-labels' ) ),
+			'failed'        => array( 'error', __( 'Connecting failed. Click Reconnect to try again.', 'swiss-shipping-labels' ) ),
+			'open_failed'   => array( 'error', __( 'The app could not be opened. Click Reconnect if this keeps happening.', 'swiss-shipping-labels' ) ),
+			'deleted'       => array( 'success', __( 'Your data is being deleted and the store is disconnected.', 'swiss-shipping-labels' ) ),
+			'delete_failed' => array( 'error', __( 'Your data could not be deleted. Please try again.', 'swiss-shipping-labels' ) ),
+		);
+		$key = isset( $_GET['swisslabels_notice'] ) ? sanitize_key( wp_unslash( $_GET['swisslabels_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks a fixed message.
+		if ( isset( $messages[ $key ] ) ) {
+			$this->render_notice( $messages[ $key ][0], $messages[ $key ][1] );
+		}
+	}
+
+	/**
+	 * Prints the "Delete my data now" card: a button, then a confirm step before anything is sent.
+	 *
+	 * @return void
+	 */
+	private function render_delete_card() {
+		echo '<section class="swisslabels-card swisslabels-delete"><header class="swisslabels-card__head"><h2>' . esc_html__( 'Delete my data', 'swiss-shipping-labels' ) . '</h2></header><div class="swisslabels-card__body"><p>'
+			. esc_html__( 'Your labels and settings are deleted 30 days after you uninstall the plugin, or right away with Delete my data now. A customer record is kept.', 'swiss-shipping-labels' ) . '</p>';
+		if ( isset( $_GET['swisslabels_confirm_delete'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows the confirm step; the delete itself checks its nonce.
+			echo '<p class="swisslabels-confirm">' . esc_html__( 'Delete all labels, settings and connection data of this store now? This cannot be undone.', 'swiss-shipping-labels' ) . '</p><div class="swisslabels-actions">';
+			$this->render_button( 'swisslabels_delete_now', __( 'Yes, delete my data now', 'swiss-shipping-labels' ), 'danger-solid', '' );
+			echo '<a class="swisslabels-btn swisslabels-btn--secondary" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Cancel', 'swiss-shipping-labels' ) . '</a></div></div></section>';
+			return;
+		}
+		echo '<div class="swisslabels-actions"><a class="swisslabels-btn swisslabels-btn--danger" href="' . esc_url( add_query_arg( 'swisslabels_confirm_delete', '1', $this->page_url() ) ) . '">' . esc_html__( 'Delete my data now', 'swiss-shipping-labels' ) . '</a></div></div></section>';
+	}
+
+	/**
+	 * Prints the reconnect confirm step: what happens, when to do it, and the buttons.
+	 *
+	 * @return void
+	 */
+	private function render_reconnect_confirm() {
+		echo '<div class="swisslabels-reconnect"><p><strong>' . esc_html__( 'Reconnect this store?', 'swiss-shipping-labels' ) . '</strong></p><p>'
+			. esc_html__( 'WooCommerce asks you to approve the access again. Swiss Shipping Labels then gets new access keys for this store. Your shop, labels, settings and plan stay as they are.', 'swiss-shipping-labels' ) . '</p><p>'
+			. esc_html__( 'Only reconnect when something is wrong: the app cannot be opened, the status shows an API error, orders or tracking numbers no longer sync, or you changed the address of your store.', 'swiss-shipping-labels' ) . '</p></div><div class="swisslabels-actions">';
+		$this->render_button( 'swisslabels_connect', __( 'Yes, reconnect', 'swiss-shipping-labels' ), 'primary', '' );
+		echo '<a class="swisslabels-btn swisslabels-btn--secondary" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Cancel', 'swiss-shipping-labels' ) . '</a></div>';
+	}
+
+	/**
+	 * Prints one admin notice.
+	 *
+	 * @param string $type    error, warning or success.
+	 * @param string $message Text.
+	 * @return void
+	 */
+	private function render_notice( $type, $message ) {
+		echo '<div class="notice inline notice-' . esc_attr( $type ) . '"><p>' . esc_html( $message ) . '</p></div>';
+	}
+
+	/**
+	 * Prints a button that posts to admin-post.php with a nonce.
+	 *
+	 * @param string $action  admin-post action, also the nonce action.
+	 * @param string $label   Button text.
+	 * @param string $variant primary, secondary, danger or danger-solid.
+	 * @param string $attrs   Extra form attributes.
+	 * @return void
+	 */
+	private function render_button( $action, $label, $variant, $attrs ) {
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"' . $attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is a fixed string from this class.
+		echo '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">';
+		wp_nonce_field( $action );
+		echo '<button type="submit" class="swisslabels-btn swisslabels-btn--' . esc_attr( $variant ) . '">' . esc_html( $label ) . '</button></form>';
+	}
+
+	/**
+	 * Prints the status table.
+	 *
+	 * @param bool $connected Connection state.
+	 * @return void
+	 */
+	private function render_status( $connected ) {
+		$error = $this->connector->last_error();
+		$rows  = array(
+			array( __( 'Store URL', 'swiss-shipping-labels' ), esc_html( $this->connector->site_url() ) . ( '' === $this->connector->shop_id() ? '' : ' <small>' . esc_html( $this->connector->shop_id() ) . '</small>' ) ),
+			array( __( 'PHP', 'swiss-shipping-labels' ), esc_html( PHP_VERSION ) ),
+			array( __( 'WordPress', 'swiss-shipping-labels' ), esc_html( get_bloginfo( 'version' ) ) ),
+			array( __( 'WooCommerce', 'swiss-shipping-labels' ), esc_html( defined( 'WC_VERSION' ) ? WC_VERSION : '' ) ),
+			array( __( 'Edition', 'swiss-shipping-labels' ), esc_html( SWISSLABELS_CHANNEL ) ),
+			array( __( 'Plugin version', 'swiss-shipping-labels' ), esc_html( Swisslabels_Assets::VERSION ) ),
+			array( __( 'API endpoint', 'swiss-shipping-labels' ), '<code>' . esc_html( $this->connector->api_base() ) . '</code>' ),
+			array( __( 'Last API error', 'swiss-shipping-labels' ), esc_html( '' === $error ? __( 'None', 'swiss-shipping-labels' ) : $error ) ),
+			array( __( 'Help', 'swiss-shipping-labels' ), $this->help_links( $connected ) ),
+		);
+		echo '<section class="swisslabels-card"><header class="swisslabels-card__head"><h2>' . esc_html__( 'Status', 'swiss-shipping-labels' ) . '</h2></header><div class="swisslabels-card__body"><p>' . ( $connected
+			? '<span class="swisslabels-badge">' . esc_html__( 'Connected', 'swiss-shipping-labels' ) . '</span>'
+			: '<span class="swisslabels-badge swisslabels-badge--off">' . esc_html__( 'Not connected', 'swiss-shipping-labels' ) . '</span>' ) . '</p><table class="swisslabels-status"><tbody>';
+		foreach ( $rows as $row ) {
+			echo '<tr><th scope="row">' . esc_html( $row[0] ) . '</th><td>' . $row[1] . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every value is escaped where the rows are built.
+		}
+		echo '</tbody></table></div></section>';
+	}
+
+	/**
+	 * Links to the setup guide and to support, both opening in a new tab.
+	 * The guide is /docs/woocommerce on the API host (the app hosts redirect it
+	 * to the main site), in the admin's language. Support is the app's support
+	 * page once connected, the support email before.
+	 *
+	 * @param bool $connected Connection state.
+	 * @return string HTML, escaped.
+	 */
+	private function help_links( $connected ) {
+		$lang    = substr( get_user_locale(), 0, 2 );
+		$lang    = in_array( $lang, array( 'de', 'fr', 'it' ), true ) ? $lang : 'en';
+		$docs    = $this->connector->api_base() . '/docs/woocommerce?lang=' . $lang;
+		$support = $connected ? $this->connector->api_base() . '/support' : 'mailto:' . self::SUPPORT_EMAIL;
+		$link    = static function ( $url, $label ) {
+			return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $label ) . '</a>';
+		};
+		return $link( $docs, __( 'Setup guide', 'swiss-shipping-labels' ) ) . ' &middot; ' . $link( $support, __( 'Support', 'swiss-shipping-labels' ) );
+	}
+
+	/**
+	 * Checks capability and nonce for an admin-post action.
+	 *
+	 * @param string $action Nonce action.
+	 * @return void
+	 */
+	private function guard( $action ) {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'swiss-shipping-labels' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( $action );
+	}
+
+	/**
+	 * URL of this page.
+	 *
+	 * @return string
+	 */
+	private function page_url() {
+		return admin_url( 'admin.php?page=' . self::SLUG );
+	}
+
+	/**
+	 * Redirects and stops.
+	 *
+	 * @param string $url Target.
+	 * @return void
+	 */
+	protected function redirect( $url ) {
+		// @codeCoverageIgnoreStart
+		wp_safe_redirect( $url );
+		exit;
+	} // @codeCoverageIgnoreEnd
+}

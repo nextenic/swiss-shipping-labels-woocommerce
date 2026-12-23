@@ -1,0 +1,274 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce 1.0.0\n"
+"Report-Msgid-Bugs-To: contact@swiss-shipping-labels.ch\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Swiss Shipping Labels"
+msgstr ""
+
+msgid "Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce"
+msgstr ""
+
+msgid "You do not have permission to view this page."
+msgstr ""
+
+msgid "You do not have permission to do this."
+msgstr ""
+
+msgid "Create Swiss Post labels and WebStamps for your orders in the Swiss Shipping Labels app."
+msgstr ""
+
+msgid "Reconnect"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "Open Swiss Shipping Labels"
+msgstr ""
+
+msgid "This site is installed in a subfolder or has no host name. Swiss Shipping Labels needs a store at the root of its own domain."
+msgstr ""
+
+msgid "Your store is connected."
+msgstr ""
+
+msgid "The connection was not approved. Click Connect to try again."
+msgstr ""
+
+msgid "Connecting failed. Click Reconnect to try again."
+msgstr ""
+
+msgid "The app could not be opened. Click Reconnect if this keeps happening."
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Store URL"
+msgstr ""
+
+msgid "PHP"
+msgstr ""
+
+msgid "WordPress"
+msgstr ""
+
+msgid "WooCommerce"
+msgstr ""
+
+msgid "Edition"
+msgstr ""
+
+msgid "Last API error"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "The connection request expired. Please connect again."
+msgstr ""
+
+msgid "The service did not return a connector secret."
+msgstr ""
+
+msgid "The service did not return a sign-in code."
+msgstr ""
+
+msgid "The store is not connected."
+msgstr ""
+
+msgid "The service refused the request. If this keeps happening, click Reconnect."
+msgstr ""
+
+msgid "The service answered HTTP %1$d%2$s"
+msgstr ""
+
+msgid "The service sent an unreadable answer."
+msgstr ""
+
+msgid "Swiss Shipping Labels could not be opened."
+msgstr ""
+
+msgid "Swiss Post tracking"
+msgstr ""
+
+msgid "Track parcel"
+msgstr ""
+
+msgid "No tracking number yet."
+msgstr ""
+
+msgid "Open this order in Swiss Shipping Labels"
+msgstr ""
+
+msgid "The Swiss Shipping Labels service could not be reached. Its label data for these orders was not erased."
+msgstr ""
+
+msgid "The Swiss Shipping Labels service could not be reached. Its data for these orders was not exported."
+msgstr ""
+
+msgid "When you create shipping labels, this store sends order details (order number, shipping address, email address, phone number and the parcel contents) to Swiss Shipping Labels (https://swiss-shipping-labels.ch), operated by Nextenic GmbH, which creates the labels with Swiss Post. See https://swiss-shipping-labels.ch/privacy and https://swiss-shipping-labels.ch/terms."
+msgstr ""
+
+msgid "Swiss Post"
+msgstr ""
+
+msgid "Label created"
+msgstr ""
+
+msgid "Track parcel %s (opens in a new tab)"
+msgstr ""
+
+msgid "No Swiss Post label yet"
+msgstr ""
+
+msgid "Create Swiss Post label"
+msgstr ""
+
+msgid "Connect Swiss Shipping Labels to create Swiss Post labels."
+msgstr ""
+
+msgid "Connect Swiss Shipping Labels"
+msgstr ""
+
+msgid "Create Swiss Post labels and WebStamps for your orders."
+msgstr ""
+
+msgid "2 minutes"
+msgstr ""
+
+msgid "Not connected"
+msgstr ""
+
+msgid "Queued"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Create Swiss Post parcel labels"
+msgstr ""
+
+msgid "Create WebStamps"
+msgstr ""
+
+msgid "Open in Swiss Shipping Labels"
+msgstr ""
+
+msgid "Your data is being deleted and the store is disconnected."
+msgstr ""
+
+msgid "Your data could not be deleted. Please try again."
+msgstr ""
+
+msgid "Delete my data"
+msgstr ""
+
+msgid "Your labels and settings are deleted 30 days after you uninstall the plugin, or right away with Delete my data now. A customer record is kept."
+msgstr ""
+
+msgid "Delete my data now"
+msgstr ""
+
+msgid "Delete all labels, settings and connection data of this store now? This cannot be undone."
+msgstr ""
+
+msgid "Yes, delete my data now"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "%d label is being created."
+msgid_plural "%d labels are being created."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d order selected"
+msgid_plural "%d orders selected"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Could not be queued. Try again."
+msgstr ""
+
+msgid "International parcels need a higher plan"
+msgstr ""
+
+msgid "No international delivery method is enabled"
+msgstr ""
+
+msgid "Delivery method for orders abroad"
+msgstr ""
+
+#, php-format
+msgid "Your store address %s does not use HTTPS. Swiss Shipping Labels can only connect a store that runs on HTTPS with a valid SSL certificate. Install a certificate, then change the address to https:// under Settings > General."
+msgstr ""
+
+#, php-format
+msgid "Your store address %s is not a public domain. Swiss Shipping Labels connects to your store over the internet, so it needs a public domain name with HTTPS and no port. Local addresses such as localhost, IP addresses and .local domains cannot be connected."
+msgstr ""
+
+#, php-format
+msgid "The SSL certificate of %s is not valid. It may be expired, self-signed or issued for another domain. Install a valid certificate, for example a free one from Let's Encrypt, then click Connect again."
+msgstr ""
+
+#, php-format
+msgid "Swiss Shipping Labels could not reach %s from the internet. Check that the domain points to this server, that HTTPS is running and that no firewall blocks access from the internet, then click Connect again."
+msgstr ""
+
+msgid "Notifications"
+msgstr ""
+
+msgid "No notifications"
+msgstr ""
+
+msgid "Basic (proof of posting and delivery info)"
+msgstr ""
+
+msgid "Full tracking (all status updates)"
+msgstr ""
+
+msgid "Create WebStamp"
+msgstr ""
+
+msgid "Plugin version"
+msgstr ""
+
+msgid "API endpoint"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "Setup guide"
+msgstr ""
+
+msgid "Support"
+msgstr ""
+
+
+msgid "Reconnect this store?"
+msgstr ""
+
+msgid "WooCommerce asks you to approve the access again. Swiss Shipping Labels then gets new access keys for this store. Your shop, labels, settings and plan stay as they are."
+msgstr ""
+
+msgid "Only reconnect when something is wrong: the app cannot be opened, the status shows an API error, orders or tracking numbers no longer sync, or you changed the address of your store."
+msgstr ""
+
+msgid "Yes, reconnect"
+msgstr ""
+
+msgid "Open label"
+msgstr ""
+
+msgid "Open label (print, download)"
+msgstr ""
