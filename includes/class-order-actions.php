@@ -197,7 +197,8 @@ class Swisslabels_Order_Actions {
 	 * @return void
 	 */
 	public function handle_fulfill_order_action( $order ) {
-		$this->redirect( $this->fulfill( array( $order->get_id() ), (string) wp_get_referer() ) );
+		// The order form posts to its own address, so there is no referer: go back to the order itself.
+		$this->redirect( $this->fulfill( array( $order->get_id() ), $order->get_edit_order_url() ) );
 	}
 
 	/**
@@ -225,7 +226,7 @@ class Swisslabels_Order_Actions {
 	 */
 	public function handle_order_action( $order ) {
 		$url = current_user_can( 'manage_woocommerce' ) ? $this->connector->open_app_url( array( $order->get_id() ) ) : '';
-		$this->redirect( '' === $url ? add_query_arg( 'swisslabels_error', '1', (string) wp_get_referer() ) : $url );
+		$this->redirect( '' === $url ? add_query_arg( 'swisslabels_error', '1', $order->get_edit_order_url() ) : $url );
 	}
 
 	/**

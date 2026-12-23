@@ -221,6 +221,7 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$order->shouldReceive( 'get_meta' )->with( '_swisslabels_status' )->andReturn( $status );
 		$order->shouldReceive( 'get_meta' )->with( '_swisslabels_status_reason' )->andReturn( $reason );
 		$order->shouldReceive( 'get_id' )->andReturn( 55 );
+		$order->shouldReceive( 'get_edit_order_url' )->andReturn( 'https://shop.example.ch/wp-admin/admin.php?page=wc-orders&action=edit&id=55' );
 		return $order;
 	}
 
@@ -463,7 +464,7 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$this->can = false;
 		$actions->handle_order_action( $this->order( '' ) );
 
-		$this->assertSame( array( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=55', 'https://x/order?swisslabels_error=1' ), $redirects );
+		$this->assertSame( array( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=55', 'https://shop.example.ch/wp-admin/admin.php?page=wc-orders&action=edit&id=55&swisslabels_error=1' ), $redirects );
 		$this->assertCount( 1, $this->requests );
 	}
 	/**
@@ -489,7 +490,8 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 			)
 		);
 		$actions->handle_fulfill_order_action( $this->order( '' ) );
-		$this->assertSame( array( 'https://x/order?swisslabels_fulfilled=1&swisslabels_skipped=0' ), $redirects );
+		// Back to the order itself: the order form has no referer, which sent the merchant to a blank admin.php before.
+		$this->assertSame( array( 'https://shop.example.ch/wp-admin/admin.php?page=wc-orders&action=edit&id=55&swisslabels_fulfilled=1&swisslabels_skipped=0' ), $redirects );
 		$this->assertSame( array( 55 ), json_decode( $this->requests[0]['args']['body'], true )['orderIds'] );
 	}
 }

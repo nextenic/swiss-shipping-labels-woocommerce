@@ -63,7 +63,8 @@ class Swisslabels_Labels_Dialog {
 			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
 			'nonce'     => wp_create_nonce( self::NONCE ),
 			'icon'      => Swisslabels_Assets::url( 'icon-64.png' ),
-			'appUrl'    => wp_nonce_url( admin_url( 'admin-post.php?action=swisslabels_open_app' ), 'swisslabels_open_app' ),
+			// A raw URL for window.open: wp_nonce_url() escapes &, which turned _wpnonce into amp;_wpnonce ("link expired").
+			'appUrl'    => admin_url( 'admin-post.php?action=swisslabels_open_app&_wpnonce=' . wp_create_nonce( 'swisslabels_open_app' ) ),
 			'pageUrl'   => admin_url( 'admin.php?page=' . Swisslabels_Admin_Page::SLUG ),
 			'maxOrders' => self::MAX_ORDERS,
 		);
@@ -84,8 +85,9 @@ class Swisslabels_Labels_Dialog {
 		}
 		wp_send_json_success(
 			array(
-				'options' => $data,
-				'blocked' => $this->blocked( $this->order_ids(), $kind, isset( $data['parcel'] ) && is_array( $data['parcel'] ) ? $data['parcel'] : array() ),
+				'options'  => $data,
+				'blocked'  => $this->blocked( $this->order_ids(), $kind, isset( $data['parcel'] ) && is_array( $data['parcel'] ) ? $data['parcel'] : array() ),
+				'existing' => $this->existing( $this->order_ids(), $kind ),
 			)
 		);
 	}
@@ -180,7 +182,7 @@ class Swisslabels_Labels_Dialog {
 	 * @param int[]  $ids    Order ids.
 	 * @param string $kind   parcel or letter.
 	 * @param array  $parcel The parcel part of the service's options.
-	 * @return array[] Each: orderId, number, reason (not_found, no_address, customs_plan, no_international_service, already_queued, already_created) and, for customs_plan, the plan text as message.
+	 * @return array[] Each: orderId, number, reason (not_found, no_address, customs_plan, no_international_service, already_queued) and, for customs_plan, the plan text as message.
 	 */
 	private function blocked( array $ids, $kind, array $parcel ) {
 		$blocked = array();
@@ -217,9 +219,8 @@ class Swisslabels_Labels_Dialog {
 			$street  = $order->get_billing_address_1();
 			$country = $order->get_billing_country();
 		}
-		$status   = (string) $order->get_meta( '_swisslabels_status' );
-		$same     = $kind === $order->get_meta( '_swisslabels_kind' );
-		$tracking = $order->get_meta( '_swisslabels_tracking' );
+		$status = (string) $order->get_meta( '_swisslabels_status' );
+		$same   = $kind === $order->get_meta( '_swisslabels_kind' );
 		if ( '' === $street ) {
 			return 'no_address';
 		}
@@ -235,9 +236,33 @@ class Swisslabels_Labels_Dialog {
 		if ( 'queued' === $status && $same && false !== $queued_at && time() - $queued_at < self::QUEUED_RETRY_SECONDS ) {
 			return 'already_queued';
 		}
-		if ( ( 'created' === $status && $same ) || ( 'parcel' === $kind && is_array( $tracking ) && ! empty( $tracking['number'] ) ) ) {
-			return 'already_created';
-		}
 		return '';
+	}
+
+	/**
+	 * The selected orders that already have a label of this kind. They are not skipped: the dialog
+	 * only says so, and a new label is created as well.
+	 *
+	 * @param int[]  $ids  Order ids.
+	 * @param string $kind parcel or letter.
+	 * @return array[] Each: orderId, number.
+	 */
+	private function existing( array $ids, $kind ) {
+		$existing = array();
+		foreach ( $ids as $id ) {
+			$order = wc_get_order( $id );
+			if ( ! $order ) {
+				continue;
+			}
+			$tracking = $order->get_meta( '_swisslabels_tracking' );
+			$created  = 'created' === (string) $order->get_meta( '_swisslabels_status' ) && $kind === $order->get_meta( '_swisslabels_kind' );
+			if ( $created || ( 'parcel' === $kind && is_array( $tracking ) && ! empty( $tracking['number'] ) ) ) {
+				$existing[] = array(
+					'orderId' => $id,
+					'number'  => (string) $order->get_order_number(),
+				);
+			}
+		}
+		return $existing;
 	}
 }

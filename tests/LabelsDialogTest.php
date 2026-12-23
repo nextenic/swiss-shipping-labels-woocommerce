@@ -132,7 +132,6 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_enqueue_on_order_screens( $id ) {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => $id ) );
-		Functions\when( 'wp_nonce_url' )->alias( fn( $url ) => $url . '&_wpnonce=open' );
 		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-dialog', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/dialog.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), '1.0.1', true );
 		Functions\expect( 'wp_set_script_translations' )->once()->with( 'swisslabels-dialog', 'swiss-shipping-labels', Mockery::pattern( '#/languages$#' ) );
 		Functions\expect( 'wp_add_inline_script' )->once()->andReturnUsing(
@@ -142,7 +141,9 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 				$config = json_decode( substr( $code, strlen( 'window.swisslabelsDialogConfig = ' ), -1 ), true );
 				$this->assertSame( 'nonce123', $config['nonce'] );
 				$this->assertSame( 'https://shop.example.ch/wp-admin/admin-ajax.php', $config['ajaxUrl'] );
-				$this->assertSame( 'https://shop.example.ch/wp-admin/admin-post.php?action=swisslabels_open_app&_wpnonce=open', $config['appUrl'] );
+				// A plain & for window.open, never the HTML-escaped &amp;.
+				$this->assertSame( 'https://shop.example.ch/wp-admin/admin-post.php?action=swisslabels_open_app&_wpnonce=nonce123', $config['appUrl'] );
+				$this->assertStringNotContainsString( '&amp;', $config['appUrl'] );
 				$this->assertSame( 'https://shop.example.ch/wp-admin/admin.php?page=swiss-shipping-labels', $config['pageUrl'] );
 				$this->assertSame( 100, $config['maxOrders'] );
 				return true;
@@ -289,14 +290,14 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 			array(
 				array( 2, 'no_address' ),
 				array( 4, 'already_queued' ),
-				array( 5, 'already_created' ),
-				array( 6, 'already_created' ),
 				array( 8, 'not_found' ),
 			),
 			array_map( fn( $b ) => array( $b['orderId'], $b['reason'] ), $answer[1]['blocked'] )
 		);
 		$this->assertSame( '1042', $answer[1]['blocked'][0]['number'] );
-		$this->assertSame( '8', $answer[1]['blocked'][4]['number'] );
+		$this->assertSame( '8', $answer[1]['blocked'][2]['number'] );
+		// Orders with a label are not skipped, only listed: a new label is created as well.
+		$this->assertSame( array( 5, 6 ), array_column( $answer[1]['existing'], 'orderId' ) );
 		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/shipping-options', $this->requests[0]['url'] );
 		$this->assertSame( 'GET', $this->requests[0]['args']['method'] );
 		$this->assertArrayNotHasKey( 'body', $this->requests[0]['args'] );
@@ -360,7 +361,8 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 		);
 		$this->respond( 200, array() );
 		$answer = $this->call( 'ajax_options' );
-		$this->assertSame( array( array( 2, 'already_created' ) ), array_map( fn( $b ) => array( $b['orderId'], $b['reason'] ), $answer[1]['blocked'] ) );
+		$this->assertSame( array(), $answer[1]['blocked'] );
+		$this->assertSame( array( 2 ), array_column( $answer[1]['existing'], 'orderId' ) );
 	}
 
 	/**

@@ -290,3 +290,7 @@ msgstr[1] "%d ordini saltati: non hanno ancora un'etichetta della Posta Svizzera
 
 msgid "The orders could not be fulfilled."
 msgstr "Non è stato possibile evadere gli ordini."
+
+#: assets/dialog.js
+msgid "These orders already have a label. A new label is created as well:"
+msgstr "Questi ordini hanno già un'etichetta. Viene creata anche una nuova etichetta:"

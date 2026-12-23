@@ -605,3 +605,18 @@ test( 'the order action Open in Swiss Shipping Labels opens the app with that or
 	submit( doc, addForm( doc, '<select name="wc_order_action"><option value="swisslabels_create_label" selected></option></select>' ) );
 	assert.match( text( doc ), /Select at least one order first/, 'a form without an order id gets no order' );
 } );
+
+test( 'an order that already has a label is only noted: Create labels stays on and the order is sent', async () => {
+	const existing = [ { orderId: 83, number: '83' } ];
+	const { doc, calls, dialog } = setup( [ { options: OPTIONS, blocked: [], existing }, { queued: 1, skipped: [] } ] );
+	dialog.open( 'parcel', [ '83' ] );
+	await flush();
+	assert.match( text( doc ), /These orders already have a label\. A new label is created as well:/ );
+	assert.match( text( doc ), /#83/ );
+	assert.doesNotMatch( text( doc ), /cannot be sent and are skipped/ );
+	const create = [ ...doc.querySelectorAll( 'button' ) ].find( ( b ) => 'Create labels' === b.textContent );
+	assert.equal( create.disabled, false );
+	create.click();
+	await flush();
+	assert.deepEqual( field( calls[ 1 ], 'orderIds[]' ), [ '83' ] );
+} );

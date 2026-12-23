@@ -121,6 +121,9 @@
 			],
 			"Full tracking (all status updates)": [
 				"Tracciamento completo (tutti gli stati)"
+			],
+			"These orders already have a label. A new label is created as well:": [
+				"Questi ordini hanno già un'etichetta. Viene creata anche una nuova etichetta:"
 			]
 		}
 	}

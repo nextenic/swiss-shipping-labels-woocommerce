@@ -290,3 +290,7 @@ msgstr[1] "%d Bestellungen übersprungen: Sie haben noch kein Swiss-Post-Etikett
 
 msgid "The orders could not be fulfilled."
 msgstr "Die Bestellungen konnten nicht ausgeführt werden."
+
+#: assets/dialog.js
+msgid "These orders already have a label. A new label is created as well:"
+msgstr "Diese Bestellungen haben bereits eine Etikette. Eine neue Etikette wird zusätzlich erstellt:"

@@ -290,3 +290,7 @@ msgstr[1] ""
 
 msgid "The orders could not be fulfilled."
 msgstr ""
+
+#: assets/dialog.js
+msgid "These orders already have a label. A new label is created as well:"
+msgstr ""

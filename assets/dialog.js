@@ -111,6 +111,22 @@
 		}
 
 		/**
+		 * @param {Object[]} existing Orders that already have a label: orderId and number.
+		 * @return {Object} A note that a new label is created as well, or null.
+		 */
+		function existingNotice( existing ) {
+			if ( ! existing || ! existing.length ) {
+				return null;
+			}
+			return note( 'info', [
+				el( 'p', { key: 'h' }, __( 'These orders already have a label. A new label is created as well:', 'swiss-shipping-labels' ) ),
+				el( 'ul', { key: 'l' }, existing.map( function ( item ) {
+					return el( 'li', { key: item.orderId }, '#' + item.number );
+				} ) )
+			], 'swisslabels-dialog__existing' );
+		}
+
+		/**
 		 * @param {Object} plan The plan part of the shipping options.
 		 * @return {string} The allowance sentence.
 		 */
@@ -392,6 +408,7 @@
 					side.ready ? fields : note( 'warning',
 						letter ? __( 'WebStamps are not set up yet. Add your WebStamp credentials in Swiss Shipping Labels first.', 'swiss-shipping-labels' ) : __( 'Swiss Post labels are not set up yet. Finish the setup in Swiss Shipping Labels first.', 'swiss-shipping-labels' ) ),
 					note( 'info', allowanceText( plan ), 'swisslabels-dialog__plan' ),
+					existingNotice( view.data.existing ),
 					skippedNotice( view.data.blocked, __( 'These orders cannot be sent and are skipped:', 'swiss-shipping-labels' ) ) ),
 				actions: [
 					button( 'secondary', __( 'Cancel', 'swiss-shipping-labels' ), function () {

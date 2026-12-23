@@ -290,3 +290,7 @@ msgstr[1] "%d commandes ignorées : elles n'ont pas encore d'étiquette de la Po
 
 msgid "The orders could not be fulfilled."
 msgstr "Les commandes n'ont pas pu être expédiées."
+
+#: assets/dialog.js
+msgid "These orders already have a label. A new label is created as well:"
+msgstr "Ces commandes ont déjà une étiquette. Une nouvelle étiquette est créée en plus :"
