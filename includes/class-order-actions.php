@@ -225,7 +225,7 @@ class Swisslabels_Order_Actions {
 	 * @return void
 	 */
 	public function handle_order_action( $order ) {
-		$url = current_user_can( 'manage_woocommerce' ) ? $this->connector->open_app_url( array( $order->get_id() ) ) : '';
+		$url = current_user_can( 'manage_woocommerce' ) ? $this->connector->open_app_url( array( $order->get_id() ), true ) : '';
 		$this->redirect( '' === $url ? add_query_arg( 'swisslabels_error', '1', $order->get_edit_order_url() ) : $url );
 	}
 

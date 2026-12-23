@@ -12,6 +12,11 @@ defined( 'ABSPATH' ) || exit;
  */
 class Swisslabels_Admin_Page {
 
+	/**
+	 * Orders the app can be opened with at once.
+	 */
+	const MAX_OPEN_ORDERS = 100;
+
 	const SLUG          = 'swiss-shipping-labels';
 	const CAP           = 'manage_woocommerce';
 	const SUPPORT_EMAIL = 'contact@swiss-shipping-labels.ch';
@@ -141,14 +146,16 @@ class Swisslabels_Admin_Page {
 	}
 
 	/**
-	 * Open button and order links: sends the merchant to the web app with a fresh code.
+	 * Open button, order links and the bulk action: sends the merchant to the web app with a fresh code.
 	 *
 	 * @return void
 	 */
 	public function handle_open_app() {
 		$this->guard( 'swisslabels_open_app' );
-		$order_id = isset( $_REQUEST['order'] ) ? absint( wp_unslash( $_REQUEST['order'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked in guard().
-		$url      = $this->connector->open_app_url( $order_id ? array( $order_id ) : array() );
+		// One order (`order`, the order page) or several (`orders`, comma separated, the bulk action in a new tab).
+		$raw = isset( $_REQUEST['orders'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['orders'] ) ) : ( isset( $_REQUEST['order'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['order'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked in guard().
+		$ids = array_slice( array_values( array_filter( array_map( 'absint', explode( ',', $raw ) ) ) ), 0, self::MAX_OPEN_ORDERS );
+		$url = $this->connector->open_app_url( $ids, ! isset( $_REQUEST['orders'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked in guard().
 		$this->redirect( '' === $url ? add_query_arg( 'swisslabels_notice', 'open_failed', $this->page_url() ) : $url );
 	}
 

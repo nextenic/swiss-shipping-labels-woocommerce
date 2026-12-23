@@ -10,6 +10,7 @@
 	var BULK_KINDS = { swisslabels_parcel_labels: 'parcel', swisslabels_webstamps: 'letter' };
 	var ORDER_ACTIONS = { swisslabels_create_label: 'parcel', swisslabels_create_webstamp: 'letter' };
 	var OPEN_ORDER_ACTION = 'swisslabels_open_order';
+	var OPEN_BULK_ACTION = 'swisslabels_create_labels';
 
 	/**
 	 * Builds the dialog on top of the WordPress globals.
@@ -477,14 +478,27 @@
 			doc.addEventListener( 'submit', function ( event ) {
 				var form = event.target;
 				var bulk = chosenBulkAction( form );
+				var openBulk = [].some.call( form.querySelectorAll( 'select[name="action"], select[name="action2"]' ), function ( select ) {
+					return OPEN_BULK_ACTION === select.value;
+				} );
 				var single = form.querySelector( 'select[name="wc_order_action"]' );
 				var ids;
 				var kind;
-				if ( bulk ) {
-					kind = BULK_KINDS[ bulk ];
-					ids = [].map.call( form.querySelectorAll( 'input[name="id[]"]:checked, input[name="post[]"]:checked' ), function ( box ) {
+				var checked = function () {
+					return [].map.call( form.querySelectorAll( 'input[name="id[]"]:checked, input[name="post[]"]:checked' ), function ( box ) {
 						return box.value;
 					} );
+				};
+				if ( ! bulk && openBulk ) {
+					// "Open in Swiss Shipping Labels" for the selected orders, in a new tab like on the order page.
+					event.preventDefault();
+					event.stopPropagation();
+					win.open( config.appUrl + '&orders=' + checked().map( encodeURIComponent ).join( ',' ), '_blank', 'noopener' );
+					return;
+				}
+				if ( bulk ) {
+					kind = BULK_KINDS[ bulk ];
+					ids = checked();
 				} else if ( single && OPEN_ORDER_ACTION === single.value ) {
 					// Opens the app in a new tab with this order, like the link in the Swiss Post box.
 					event.preventDefault();

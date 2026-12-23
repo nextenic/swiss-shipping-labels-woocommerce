@@ -243,7 +243,23 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 		$this->respond( 200, array( 'code' => 'c1' ) );
 		$_REQUEST['order'] = '42';
 		$this->page->handle_open_app();
-		$this->assertSame( array( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=42' ), $this->redirects );
+		// One order opens its details in the app (id), not the pinned list (orders).
+		$this->assertSame( array( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&id=42' ), $this->redirects );
+	}
+
+	/**
+	 * Several orders (the bulk action in a new tab) open together; bad ids are dropped, at most 100 are sent.
+	 *
+	 * @return void
+	 */
+	public function test_handle_open_app_with_several_orders() {
+		$this->connect();
+		$this->respond( 200, array( 'code' => 'c1' ) );
+		$_REQUEST['orders'] = '3,9,0,x,' . implode( ',', range( 100, 210 ) );
+		$this->page->handle_open_app();
+		$this->assertStringStartsWith( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=3,9,100,101,', $this->redirects[0] );
+		$this->assertCount( 100, explode( ',', explode( 'orders=', $this->redirects[0] )[1] ) );
+		unset( $_REQUEST['orders'] );
 	}
 
 	/**

@@ -234,10 +234,11 @@ class Swisslabels_Connector {
 	/**
 	 * Asks for a one-time code and builds the URL that opens the web app.
 	 *
-	 * @param int[] $order_ids Orders to preselect in the app.
+	 * @param int[] $order_ids Orders to preselect in the app (`orders`, listed and selected for a bulk action).
+	 * @param bool  $open_one  One order from its order page: the app opens that order's details (`id`) instead.
 	 * @return string The URL, or '' when the call failed.
 	 */
-	public function open_app_url( array $order_ids = array() ) {
+	public function open_app_url( array $order_ids = array(), $open_one = false ) {
 		$data = $this->signed_post( '/api/woo/session' );
 		if ( null === $data ) {
 			return '';
@@ -247,6 +248,9 @@ class Swisslabels_Connector {
 			return '';
 		}
 		$url = $this->api_base() . '/?woo_code=' . rawurlencode( $data['code'] );
+		if ( $open_one && 1 === count( $order_ids ) ) {
+			return $url . '&id=' . absint( reset( $order_ids ) );
+		}
 		if ( $order_ids ) {
 			$url .= '&orders=' . implode( ',', array_map( 'absint', $order_ids ) );
 		}

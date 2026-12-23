@@ -464,7 +464,7 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$this->can = false;
 		$actions->handle_order_action( $this->order( '' ) );
 
-		$this->assertSame( array( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=55', 'https://shop.example.ch/wp-admin/admin.php?page=wc-orders&action=edit&id=55&swisslabels_error=1' ), $redirects );
+		$this->assertSame( array( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&id=55', 'https://shop.example.ch/wp-admin/admin.php?page=wc-orders&action=edit&id=55&swisslabels_error=1' ), $redirects );
 		$this->assertCount( 1, $this->requests );
 	}
 	/**

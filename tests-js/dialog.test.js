@@ -620,3 +620,19 @@ test( 'an order that already has a label is only noted: Create labels stays on a
 	await flush();
 	assert.deepEqual( field( calls[ 1 ], 'orderIds[]' ), [ '83' ] );
 } );
+
+test( 'the bulk action Open in Swiss Shipping Labels opens the app with the selected orders in a new tab', () => {
+	const { doc, calls, dialog, dom } = setup();
+	const opened = [];
+	dom.window.open = ( ...args ) => opened.push( args );
+	dialog.attach();
+	const form = addForm( doc, '<select name="action"><option value="swisslabels_create_labels" selected></option></select><input type="checkbox" name="id[]" value="94" checked><input type="checkbox" name="id[]" value="93" checked><input type="checkbox" name="id[]" value="92">' );
+	assert.equal( submit( doc, form ).defaultPrevented, true );
+	assert.deepEqual( opened, [ [ '/open-app&orders=94,93', '_blank', 'noopener' ] ] );
+	assert.equal( doc.querySelector( '.swisslabels-modal' ), null );
+	assert.equal( calls.length, 0 );
+	form.remove();
+	const other = addForm( doc, '<select name="action"><option value="trash" selected></option></select><input type="checkbox" name="id[]" value="94" checked>' );
+	assert.equal( submit( doc, other ).defaultPrevented, false, 'other bulk actions submit as usual' );
+	assert.equal( opened.length, 1 );
+} );
