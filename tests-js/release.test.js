@@ -61,6 +61,16 @@ test("--api-base builds both zips with that host as the built-in API, and the pl
   }
 });
 
+test("the workflow uses action versions that run on Node 24, not the deprecated Node 20", () => {
+  const uses = [...workflow.matchAll(/uses: ([\w.-]+\/[\w.-]+)@v(\d+)/g)].map(([, name, major]) => [name, Number(major)]);
+  const minimum = { "actions/checkout": 5, "actions/setup-node": 5, "shivammathur/setup-php": 2 };
+  assert.ok(uses.length >= 4);
+  for (const [name, major] of uses) {
+    assert.ok(name in minimum, `unknown action ${name}`);
+    assert.ok(major >= minimum[name], `${name}@v${major} still runs on Node 20`);
+  }
+});
+
 test("a release is only made on main after the tests pass, and only once per version", () => {
   assert.match(workflow, /release:\n\s+needs: test\n\s+if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
   assert.ok(workflow.includes('gh release view "$TAG"'));

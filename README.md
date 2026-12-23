@@ -83,8 +83,9 @@ version that is already released is not built again.
 Dev zips: the main repository's `.github/workflows/woo-plugin-dev-build.yml`
 builds both zips with `--api-base` set to the dev app host
 on every push to `main` that changes `woocommerce/` (or by hand with "Run
-workflow"). They are under Artifacts on the run page, kept 30 days, and need
-no `SWISSLABELS_API_BASE` in `wp-config.php`.
+workflow") and publishes them as the pre-release `dev` of the main
+repository, replaced by each run. They need no `SWISSLABELS_API_BASE` in
+`wp-config.php`.
 
 ## Settings for development
 
