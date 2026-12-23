@@ -55,7 +55,7 @@ class PrivacyTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_policy_content() {
 		Functions\expect( 'wp_add_privacy_policy_content' )->once()->with(
-			'Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce',
+			'Swiss Shipping Labels',
 			Mockery::on(
 				fn( $text ) => false !== strpos( $text, 'https://swiss-shipping-labels.ch/privacy' ) && false !== strpos( $text, 'https://swiss-shipping-labels.ch/terms' )
 			)

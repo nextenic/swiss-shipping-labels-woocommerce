@@ -1,6 +1,6 @@
 {
 	"name": "nextenic/swiss-shipping-labels-woocommerce",
-	"description": "Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce (connector plugin)",
+	"description": "Swiss Shipping Labels: Labels for Swiss Post & WooCommerce (connector plugin)",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"require": {

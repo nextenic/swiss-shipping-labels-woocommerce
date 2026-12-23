@@ -62,12 +62,18 @@ class ReadmeTest extends Swisslabels_WP_Test_Case {
 		preg_match( '/^=== (.+) ===$/m', $readme, $title );
 		preg_match( '/^Tags:\s*(.+)$/m', $readme, $tags );
 		$this->assertSame( trim( $header[1] ), $title[1] );
-		$this->assertStringStartsWith( 'Swiss Shipping Labels ', $title[1] );
-		$this->assertStringEndsWith( ' for Swiss Post and WooCommerce', $title[1] );
-		$this->assertSame( 1, substr_count( $title[1], 'Swiss Post' ) );
+		$this->assertSame( 'Labels for Swiss Post & WooCommerce', $title[1] );
 		$tag_list = array_map( 'trim', explode( ',', $tags[1] ) );
 		$this->assertSame( 'swiss post', $tag_list[0] );
 		$this->assertLessThanOrEqual( 5, count( $tag_list ) );
+		// Search terms in all four languages.
+		preg_match( '/^\s*\*\s*Description:\s*(.+)$/m', file_get_contents( $dir . '/swiss-shipping-labels.php' ), $description );
+		foreach ( array( 'Swiss Post', 'shipping labels', 'Schweizerische Post', 'Versandetiketten', 'Paketetiketten', 'Post Labels', 'La Poste Suisse', "étiquettes d'expédition", 'Posta Svizzera', 'etichette di spedizione', 'WebStamps' ) as $term ) {
+			$this->assertStringContainsString( $term, $description[1], $term );
+		}
+		foreach ( array( 'schweizerische post', 'la poste suisse', 'posta svizzera', 'shipping labels' ) as $tag ) {
+			$this->assertContains( $tag, $tag_list, $tag );
+		}
 		$short = explode( "\n\n", $readme )[1];
 		$this->assertStringStartsWith( 'Swiss Post labels', $short );
 		$this->assertLessThanOrEqual( 150, strlen( $short ) );

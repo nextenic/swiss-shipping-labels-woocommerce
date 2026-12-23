@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce 1.0.0\n"
+"Project-Id-Version: Labels for Swiss Post & WooCommerce 1.0.1\n"
 "Report-Msgid-Bugs-To: contact@swiss-shipping-labels.ch\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11,8 +11,8 @@ msgstr ""
 msgid "Swiss Shipping Labels"
 msgstr "Swiss Shipping Labels"
 
-msgid "Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce"
-msgstr "Swiss Shipping Labels – Paketetiketten für die Schweizerische Post und WooCommerce"
+msgid "Labels for Swiss Post & WooCommerce"
+msgstr "Etiketten für die Schweizerische Post & WooCommerce"
 
 msgid "You do not have permission to view this page."
 msgstr "Sie haben keine Berechtigung, diese Seite anzuzeigen."

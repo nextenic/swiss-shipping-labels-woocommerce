@@ -55,6 +55,27 @@ class Swisslabels_Admin_Page {
 	}
 
 	/**
+	 * Menu and page title, with the build label of a test build ("Swiss Shipping Labels (DEV)").
+	 *
+	 * @param string $build Build label, SWISSLABELS_BUILD.
+	 * @return string
+	 */
+	public static function title( $build = SWISSLABELS_BUILD ) {
+		$name = __( 'Swiss Shipping Labels', 'swiss-shipping-labels' );
+		return '' === $build ? $name : $name . ' (' . strtoupper( $build ) . ')';
+	}
+
+	/**
+	 * Label shown as a red badge after the page heading of a test build ("DEV"), empty for the release.
+	 *
+	 * @param string $build Build label, SWISSLABELS_BUILD.
+	 * @return string
+	 */
+	public static function build_label( $build = SWISSLABELS_BUILD ) {
+		return strtoupper( $build );
+	}
+
+	/**
 	 * Adds the page under WooCommerce.
 	 *
 	 * @return void
@@ -62,8 +83,8 @@ class Swisslabels_Admin_Page {
 	public function add_menu() {
 		$this->hook_suffix = (string) add_submenu_page(
 			'woocommerce',
-			__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ),
-			__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ),
+			self::title(),
+			self::title(),
 			self::CAP,
 			self::SLUG,
 			array( $this, 'render' )
@@ -188,7 +209,7 @@ class Swisslabels_Admin_Page {
 		$connected = $this->connector->is_connected();
 		$problem   = $this->connector->connect_problem();
 		$supported = '' === $problem;
-		echo '<div class="wrap swisslabels-wrap"><div class="swisslabels-app"><header class="swisslabels-header"><h1 class="swisslabels-title"><img class="swisslabels-logo" src="' . esc_url( Swisslabels_Assets::url( 'icon-128.png' ) ) . '" alt="" width="44" height="44"><span>' . esc_html__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ) . '</span></h1></header><main class="swisslabels-main">';
+		echo '<div class="wrap swisslabels-wrap"><div class="swisslabels-app"><header class="swisslabels-header"><h1 class="swisslabels-title"><img class="swisslabels-logo" src="' . esc_url( Swisslabels_Assets::url( 'icon-128.png' ) ) . '" alt="" width="44" height="44"><span>' . esc_html__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ) . '</span>' . ( '' === self::build_label() ? '' : '<span class="swisslabels-build">' . esc_html( self::build_label() ) . '</span>' ) . '</h1></header><main class="swisslabels-main">';
 		$this->render_notices( $problem );
 		echo '<section class="swisslabels-card"><div class="swisslabels-card__body"><p>' . esc_html__( 'Create Swiss Post labels and WebStamps for your orders in the Swiss Shipping Labels app.', 'swiss-shipping-labels' ) . '</p>';
 		if ( $connected && $supported && isset( $_GET['swisslabels_confirm_reconnect'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows the confirm step; the reconnect itself checks its nonce.

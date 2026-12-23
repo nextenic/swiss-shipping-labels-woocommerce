@@ -40,8 +40,9 @@ test("--api-base builds both zips with that host as the built-in API, and the pl
       cpSync(join(root, part), join(copy, part), { recursive: true });
     }
     const build = (...args) => execFileSync("python3", [join(copy, "bin/build-zip.py"), ...args], { encoding: "utf8" });
-    const connector = (zip) => execFileSync("unzip", ["-p", join(copy, "dist", zip), "swiss-shipping-labels/includes/class-connector.php"], { encoding: "utf8" });
-    const channel = (zip) => execFileSync("unzip", ["-p", join(copy, "dist", zip), "swiss-shipping-labels/includes/channel.php"], { encoding: "utf8" });
+    const folder = (zip) => (zip.endsWith("-dev.zip") ? "swiss-shipping-labels-dev" : "swiss-shipping-labels");
+    const connector = (zip) => execFileSync("unzip", ["-p", join(copy, "dist", zip), `${folder(zip)}/includes/class-connector.php`], { encoding: "utf8" });
+    const channel = (zip) => execFileSync("unzip", ["-p", join(copy, "dist", zip), `${folder(zip)}/includes/channel.php`], { encoding: "utf8" });
 
     build("--api-base", "https://woo.app.dev.example.ch/", "--label", "dev");
     for (const name of ["wporg", "woocommerce"]) {
@@ -59,6 +60,40 @@ test("--api-base builds both zips with that host as the built-in API, and the pl
     for (const args of [["--api-base", "https://woo.app.dev.example.ch"], ["--label", "dev"], ["--api-base", "https://woo.app.dev.example.ch", "--label", "Dev-1"]]) {
       assert.throws(() => execFileSync("python3", [join(copy, "bin/build-zip.py"), ...args], { stdio: "pipe" }), args.join(" "));
     }
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+test("a --label build is its own plugin: own folder, (DEV) in the name, own options and REST key name", () => {
+  const { execFileSync } = require("node:child_process");
+  const { mkdtempSync, cpSync, rmSync } = require("node:fs");
+  const { tmpdir } = require("node:os");
+  const copy = mkdtempSync(join(tmpdir(), "plugin-label-"));
+  try {
+    for (const part of ["bin", "includes", "languages", "assets", "swiss-shipping-labels.php", "uninstall.php", "readme.txt"]) {
+      cpSync(join(root, part), join(copy, part), { recursive: true });
+    }
+    const unzip = (zip, file) => execFileSync("unzip", ["-p", join(copy, "dist", zip), file], { encoding: "utf8" });
+    const list = (zip) => execFileSync("unzip", ["-Z1", join(copy, "dist", zip)], { encoding: "utf8" }).trim().split("\n");
+
+    execFileSync("python3", [join(copy, "bin/build-zip.py"), "--api-base", "https://woo.app.dev.example.ch", "--label", "dev"]);
+    const dev = "swiss-shipping-labels-wporg-dev.zip";
+    assert.ok(list(dev).every((f) => f.startsWith("swiss-shipping-labels-dev/")));
+    assert.match(unzip(dev, "swiss-shipping-labels-dev/swiss-shipping-labels.php"), /Plugin Name: +Labels for Swiss Post & WooCommerce \(DEV\)\n/);
+    assert.match(unzip(dev, "swiss-shipping-labels-dev/includes/channel.php"), /define\( 'SWISSLABELS_BUILD', 'dev' \);/);
+    const connector = unzip(dev, "swiss-shipping-labels-dev/includes/class-connector.php");
+    assert.match(connector, /const APP_NAME    = 'Swiss Shipping Labels \(DEV\)';/);
+    const keys = [...connector.matchAll(/const [A-Z_]+ += '(swisslabels_[a-z_]+)'/g)].map((m) => m[1]);
+    assert.equal(keys.length, 6);
+    assert.ok(keys.every((k) => k.startsWith("swisslabels_dev_")), keys.join());
+
+    execFileSync("python3", [join(copy, "bin/build-zip.py")]);
+    const prod = "swiss-shipping-labels-wporg.zip";
+    assert.ok(list(prod).every((f) => f.startsWith("swiss-shipping-labels/")));
+    assert.doesNotMatch(unzip(prod, "swiss-shipping-labels/swiss-shipping-labels.php"), /\(DEV\)/);
+    assert.match(unzip(prod, "swiss-shipping-labels/includes/channel.php"), /define\( 'SWISSLABELS_BUILD', '' \);/);
+    assert.match(unzip(prod, "swiss-shipping-labels/includes/class-connector.php"), /const OPT_SHOP    = 'swisslabels_shop_id';/);
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }

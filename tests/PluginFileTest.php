@@ -6,6 +6,7 @@
  */
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
+use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
 
 /**
@@ -36,6 +37,29 @@ class PluginFileTest extends Swisslabels_WP_Test_Case {
 		swisslabels_declare_compatibility();
 		$this->assertSame( array( 'custom_order_tables', 'cart_checkout_blocks' ), array_column( FeaturesUtil::$calls, 0 ) );
 		$this->assertSame( array( true, true ), array_column( FeaturesUtil::$calls, 2 ) );
+	}
+
+	/**
+	 * A second active copy (release and dev build) loads nothing and shows an error notice.
+	 *
+	 * @return void
+	 */
+	public function test_second_copy_stays_off_with_a_notice() {
+		require_once dirname( __DIR__ ) . '/swiss-shipping-labels.php';
+		$this->assertTrue( defined( 'SWISSLABELS_FILE' ) );
+
+		$html = null;
+		Actions\expectAdded( 'admin_notices' )->once()->with( Mockery::type( 'Closure' ) )->whenHappen(
+			static function ( $notice ) use ( &$html ) {
+				ob_start();
+				$notice();
+				$html = ob_get_clean();
+			}
+		);
+		Actions\expectAdded( 'woocommerce_loaded' )->never();
+		include dirname( __DIR__ ) . '/swiss-shipping-labels.php';
+		$this->assertStringContainsString( 'notice-error', $html );
+		$this->assertStringContainsString( 'active twice', $html );
 	}
 
 	/**

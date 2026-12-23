@@ -1,4 +1,6 @@
-# Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce
+# Labels for Swiss Post & WooCommerce
+
+By Swiss Shipping Labels (Nextenic GmbH).
 
 WordPress plugin (PHP 7.4+) that connects a WooCommerce store to
 [Swiss Shipping Labels](https://swiss-shipping-labels.ch): create Swiss Post
@@ -36,7 +38,8 @@ fonts.
 ## Files
 
 ```
-swiss-shipping-labels.php        plugin header, hooks, HPOS and blocks compatibility
+swiss-shipping-labels.php        plugin header; stays off when a second copy is already active
+includes/bootstrap.php           loads the classes, hooks, HPOS and blocks compatibility
 includes/channel.php             SWISSLABELS_CHANNEL build constant ('wporg' or 'woocommerce')
 includes/class-connector.php     connect and signed calls to the service
 includes/class-admin-page.php    WooCommerce > Swiss Shipping Labels

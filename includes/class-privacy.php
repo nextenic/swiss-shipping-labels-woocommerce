@@ -76,7 +76,7 @@ class Swisslabels_Privacy {
 	 */
 	public function add_policy_content() {
 		$text = '<p>' . __( 'When you create shipping labels, this store sends order details (order number, shipping address, email address, phone number and the parcel contents) to Swiss Shipping Labels (https://swiss-shipping-labels.ch), operated by Nextenic GmbH, which creates the labels with Swiss Post. See https://swiss-shipping-labels.ch/privacy and https://swiss-shipping-labels.ch/terms.', 'swiss-shipping-labels' ) . '</p>';
-		wp_add_privacy_policy_content( __( 'Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce', 'swiss-shipping-labels' ), $text );
+		wp_add_privacy_policy_content( __( 'Swiss Shipping Labels', 'swiss-shipping-labels' ), $text );
 	}
 
 	/**

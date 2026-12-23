@@ -7,9 +7,11 @@ Only SWISSLABELS_CHANNEL in includes/channel.php differs between the two.
 
 --api-base replaces DEFAULT_API in includes/class-connector.php, for a test
 build that talks to another environment without a wp-config.php setting.
---label is then required and names the zips
-swiss-shipping-labels-<channel>-<label>.zip, so they never look like the
-production zips.
+--label is then required. It makes a separate plugin that can be installed
+next to the release one: zips swiss-shipping-labels-<channel>-<label>.zip with
+the folder swiss-shipping-labels-<label>/, "(LABEL)" in the plugin name, the
+menu and the page title, and its own options and REST key name, so the two
+connections never mix. Only one of them can be active at a time.
 """
 import argparse
 import re
@@ -49,6 +51,23 @@ def replace_once(data, pattern, value):
     return data
 
 
+folder = f"swiss-shipping-labels{suffix}"
+
+
+def labelled(rel, data):
+    """The changes that make a --label build its own plugin."""
+    if rel == "swiss-shipping-labels.php":
+        data = replace_once(data, rb"(Plugin Name: +[^\r\n]+)", f"\\1 ({args.label.upper()})")
+    if rel == "includes/channel.php":
+        data = replace_once(data, rb"define\( 'SWISSLABELS_BUILD', '' \);", f"define( 'SWISSLABELS_BUILD', '{args.label}' );")
+    if rel == "includes/class-connector.php":
+        data = replace_once(data, rb"const DEFAULT_API = '[^']*';", f"const DEFAULT_API = '{api_base}';")
+        data = replace_once(data, rb"const APP_NAME    = 'Swiss Shipping Labels';", f"const APP_NAME    = 'Swiss Shipping Labels ({args.label.upper()})';")
+        data, n = re.subn(rb"(const [A-Z_]+ += ')swisslabels_", f"\\1swisslabels_{args.label}_".encode(), data)
+        assert n == 6, n
+    return data
+
+
 for channel in ("wporg", "woocommerce"):
     path = dist / f"swiss-shipping-labels-{channel}{suffix}.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -56,7 +75,7 @@ for channel in ("wporg", "woocommerce"):
             data = (root / rel).read_bytes()
             if rel == "includes/channel.php":
                 data = replace_once(data, rb"define\( 'SWISSLABELS_CHANNEL', '[a-z]*' \);", f"define( 'SWISSLABELS_CHANNEL', '{channel}' );")
-            if args.api_base and rel == "includes/class-connector.php":
-                data = replace_once(data, rb"const DEFAULT_API = '[^']*';", f"const DEFAULT_API = '{api_base}';")
-            z.writestr(f"swiss-shipping-labels/{rel}", data)
+            if args.label:
+                data = labelled(rel, data)
+            z.writestr(f"{folder}/{rel}", data)
     print(path, path.stat().st_size)

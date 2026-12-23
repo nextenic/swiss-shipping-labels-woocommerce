@@ -47,7 +47,7 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_style_on_orders_screens( $id ) {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => $id ) );
-		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.0' );
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.1' );
 		Functions\expect( 'wp_enqueue_script' )->never();
 		$this->assets( 'woocommerce_page_x' )->enqueue( 'dashboard' );
 	}
@@ -72,7 +72,7 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_style_on_our_page_by_hook_suffix() {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => 'woo-commerce_page_swiss-shipping-labels' ) );
-		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.0' );
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.1' );
 		$this->assets( 'woo-commerce_page_swiss-shipping-labels' )->enqueue( 'woo-commerce_page_swiss-shipping-labels' );
 	}
 
@@ -83,8 +83,8 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_script_on_plugins_screen() {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => 'plugins' ) );
-		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.0' );
-		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-notice', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/notice.js', array(), '1.0.0', true );
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.1' );
+		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-notice', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/notice.js', array(), '1.0.1', true );
 		$this->assets( 'woocommerce_page_x' )->enqueue( 'dashboard' );
 	}
 

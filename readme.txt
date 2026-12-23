@@ -1,11 +1,11 @@
-=== Swiss Shipping Labels – Parcel Labels for Swiss Post and WooCommerce ===
+=== Labels for Swiss Post & WooCommerce ===
 Contributors: nextenic
-Tags: swiss post, shipping labels, webstamp, switzerland, woocommerce shipping
+Tags: swiss post, shipping labels, schweizerische post, la poste suisse, posta svizzera
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,6 +150,10 @@ A security plugin or your host may block the WooCommerce REST API (/wp-json/wc/)
 5. The Swiss Shipping Labels app with the selected orders, ready to create labels.
 
 == Changelog ==
+
+= 1.0.1 =
+* Shorter plugin name: Labels for Swiss Post & WooCommerce, translated into German, French and Italian.
+* The plugin is found by Swiss Post, Schweizerische Post, La Poste Suisse and Posta Svizzera in the plugins search.
 
 = 1.0.0 =
 * First release.

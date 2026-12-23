@@ -75,6 +75,19 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
+	 * A test build shows its label in the title and as a badge; the release shows neither.
+	 *
+	 * @return void
+	 */
+	public function test_build_label_in_title_and_badge() {
+		$this->assertSame( '', SWISSLABELS_BUILD );
+		$this->assertSame( 'Swiss Shipping Labels', Swisslabels_Admin_Page::title() );
+		$this->assertSame( '', Swisslabels_Admin_Page::build_label() );
+		$this->assertSame( 'Swiss Shipping Labels (DEV)', Swisslabels_Admin_Page::title( 'dev' ) );
+		$this->assertSame( 'DEV', Swisslabels_Admin_Page::build_label( 'dev' ) );
+	}
+
+	/**
 	 * The API host is allowed for redirects.
 	 *
 	 * @return void
