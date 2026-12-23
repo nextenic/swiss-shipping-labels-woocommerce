@@ -62,7 +62,11 @@ class ReadmeTest extends Swisslabels_WP_Test_Case {
 		preg_match( '/^=== (.+) ===$/m', $readme, $title );
 		preg_match( '/^Tags:\s*(.+)$/m', $readme, $tags );
 		$this->assertSame( trim( $header[1] ), $title[1] );
-		$this->assertSame( 'Labels for Swiss Post & WooCommerce', $title[1] );
+		$this->assertSame( 'Labels for Swiss Post', $title[1] );
+		// WordPress.org rejects these terms in a plugin name.
+		foreach ( array( 'woocommerce', 'wordpress', 'plugin' ) as $restricted ) {
+			$this->assertStringNotContainsStringIgnoringCase( $restricted, $title[1], $restricted );
+		}
 		$tag_list = array_map( 'trim', explode( ',', $tags[1] ) );
 		$this->assertSame( 'swiss post', $tag_list[0] );
 		$this->assertLessThanOrEqual( 5, count( $tag_list ) );

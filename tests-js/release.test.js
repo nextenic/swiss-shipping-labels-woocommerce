@@ -80,7 +80,7 @@ test("a --label build is its own plugin: own folder, (DEV) in the name, own opti
     execFileSync("python3", [join(copy, "bin/build-zip.py"), "--api-base", "https://woo.app.dev.example.ch", "--label", "dev"]);
     const dev = "swiss-shipping-labels-wporg-dev.zip";
     assert.ok(list(dev).every((f) => f.startsWith("swiss-shipping-labels-dev/")));
-    assert.match(unzip(dev, "swiss-shipping-labels-dev/swiss-shipping-labels.php"), /Plugin Name: +Labels for Swiss Post & WooCommerce \(DEV\)\n/);
+    assert.match(unzip(dev, "swiss-shipping-labels-dev/swiss-shipping-labels.php"), /Plugin Name: +Labels for Swiss Post \(DEV\)\n/);
     assert.match(unzip(dev, "swiss-shipping-labels-dev/includes/channel.php"), /define\( 'SWISSLABELS_BUILD', 'dev' \);/);
     const connector = unzip(dev, "swiss-shipping-labels-dev/includes/class-connector.php");
     assert.match(connector, /const APP_NAME    = 'Swiss Shipping Labels \(DEV\)';/);

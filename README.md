@@ -1,4 +1,4 @@
-# Labels for Swiss Post & WooCommerce
+# Labels for Swiss Post
 
 By Swiss Shipping Labels (Nextenic GmbH).
 

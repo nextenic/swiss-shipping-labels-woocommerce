@@ -1,4 +1,4 @@
-=== Labels for Swiss Post & WooCommerce ===
+=== Labels for Swiss Post ===
 Contributors: nextenic
 Tags: swiss post, shipping labels, schweizerische post, la poste suisse, posta svizzera
 Requires at least: 7.0
@@ -152,7 +152,7 @@ A security plugin or your host may block the WooCommerce REST API (/wp-json/wc/)
 == Changelog ==
 
 = 1.0.1 =
-* Shorter plugin name: Labels for Swiss Post & WooCommerce, translated into German, French and Italian.
+* Shorter plugin name: Labels for Swiss Post, translated into German, French and Italian.
 * The plugin is found by Swiss Post, Schweizerische Post, La Poste Suisse and Posta Svizzera in the plugins search.
 
 = 1.0.0 =

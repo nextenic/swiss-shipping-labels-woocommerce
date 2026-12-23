@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:          Labels for Swiss Post & WooCommerce
+ * Plugin Name:          Labels for Swiss Post
  * Plugin URI:           https://swiss-shipping-labels.ch
  * Description:          Swiss Post shipping labels for WooCommerce: parcel labels, WebStamps and tracking. Schweizerische Post: Versandetiketten, Paketetiketten, Post Labels. La Poste Suisse : étiquettes d'expédition et de colis. Posta Svizzera: etichette di spedizione e per pacchi.
  * Version:              1.0.1
