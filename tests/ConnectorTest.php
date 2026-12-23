@@ -154,6 +154,36 @@ class ConnectorTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
+	 * A reconnect the service refuses with 401 (the store was disconnected in the app) starts a fresh, unsigned connect.
+	 *
+	 * @return void
+	 */
+	public function test_start_connect_falls_back_to_a_fresh_connect_after_401() {
+		$this->connect();
+		$this->respond( 401, array( 'error' => 'Invalid signature' ) );
+		$this->respond( 200, array( 'expiresIn' => 600 ) );
+		$url = $this->connector->start_connect( 'r' );
+
+		$this->assertStringContainsString( '/wc-auth/v1/authorize?', $url );
+		$this->assertCount( 2, $this->requests );
+		$this->assertArrayHasKey( 'X-SSL-Signature', $this->requests[0]['args']['headers'] );
+		$this->assertArrayNotHasKey( 'X-SSL-Shop', $this->requests[1]['args']['headers'], 'the fresh connect is not signed' );
+		$this->assertSame( json_decode( $this->requests[0]['args']['body'], true ), json_decode( $this->requests[1]['args']['body'], true ) );
+	}
+
+	/**
+	 * Any other refusal of a signed reconnect does not fall back.
+	 *
+	 * @return void
+	 */
+	public function test_start_connect_no_fallback_on_other_errors() {
+		$this->connect();
+		$this->respond( 500, array( 'error' => 'down' ) );
+		$this->assertSame( '', $this->connector->start_connect( 'r' ) );
+		$this->assertCount( 1, $this->requests );
+	}
+
+	/**
 	 * A refused start gives no URL and stores no claim key.
 	 *
 	 * @return void

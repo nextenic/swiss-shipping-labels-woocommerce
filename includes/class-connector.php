@@ -125,6 +125,7 @@ class Swisslabels_Connector {
 	/**
 	 * Starts the connect flow: registers the claim hash with the service, then builds the WooCommerce authorize URL.
 	 * A store that already has an id and secret signs the call, so the connect stays bound to its id.
+	 * When the service refuses that signature (401), the store connects again as a new shop.
 	 *
 	 * @param string $return_url Admin page URL the merchant returns to.
 	 * @return string The authorize URL, or '' when the site cannot be connected or the service refused.
@@ -140,7 +141,13 @@ class Swisslabels_Connector {
 			'siteUrl'   => $site_url,
 			'claimHash' => $claim_hash,
 		);
-		$data       = $this->is_connected() ? $this->signed_post( '/api/woo/connect/start', $body ) : $this->request( '/api/woo/connect/start', wp_json_encode( $body ), array() );
+		$data       = $this->is_connected() ? $this->signed_post( '/api/woo/connect/start', $body ) : null;
+		// Not connected, or the service no longer knows this store (it was disconnected in the app, or
+		// linked to an earlier shop that was disconnected since): start a fresh connect. The store's
+		// WooCommerce keys are checked again, and an earlier shop is linked with the email code.
+		if ( null === $data && ( ! $this->is_connected() || 401 === ( $this->failure['status'] ?? 0 ) ) ) {
+			$data = $this->request( '/api/woo/connect/start', wp_json_encode( $body ), array() );
+		}
 		if ( null === $data ) {
 			return '';
 		}
@@ -378,6 +385,10 @@ class Swisslabels_Connector {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 401 === $code && array() !== $headers ) {
+			$this->failure = array(
+				'status' => 401,
+				'body'   => is_array( $data ) ? $data : array(),
+			);
 			$this->set_error( __( 'The service refused the request. If this keeps happening, click Reconnect.', 'swiss-shipping-labels' ) );
 			return null;
 		}
