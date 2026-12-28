@@ -132,8 +132,8 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_enqueue_on_order_screens( $id ) {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => $id ) );
-		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-dialog', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/dialog.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), '1.0.1', true );
-		Functions\expect( 'wp_set_script_translations' )->once()->with( 'swisslabels-dialog', 'swiss-shipping-labels', Mockery::pattern( '#/languages$#' ) );
+		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-dialog', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/dialog.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), '1.0.2', true );
+		Functions\expect( 'wp_set_script_translations' )->once()->with( 'swisslabels-dialog', 'swiss-shipping-labels' );
 		Functions\expect( 'wp_add_inline_script' )->once()->andReturnUsing(
 			function ( $handle, $code, $position ) {
 				$this->assertSame( array( 'swisslabels-dialog', 'before' ), array( $handle, $position ) );
@@ -176,32 +176,6 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 		$this->can = false;
 		$this->dialog->enqueue();
 		$this->assertTrue( true );
-	}
-
-	/**
-	 * Every string the dialog script translates has a German, French and Italian entry in the JSON file
-	 * wp_set_script_translations() loads (<domain>-<locale>-<handle>.json).
-	 *
-	 * @return void
-	 */
-	public function test_script_translations_cover_every_dialog_string() {
-		$script = file_get_contents( dirname( __DIR__ ) . '/assets/dialog.js' );
-		preg_match_all( "/\b__\( '((?:[^'\\\\]|\\\\.)*)'/", $script, $single );
-		preg_match_all( "/\b_n\( '((?:[^'\\\\]|\\\\.)*)', '((?:[^'\\\\]|\\\\.)*)'/", $script, $plural );
-		$ids = array_map( 'stripslashes', array_merge( $single[1], $plural[1] ) );
-		$this->assertGreaterThan( 30, count( $ids ) );
-		foreach ( array( 'de_CH', 'fr_CH', 'it_CH' ) as $locale ) {
-			$file = dirname( __DIR__ ) . '/languages/swiss-shipping-labels-' . $locale . '-' . Swisslabels_Labels_Dialog::HANDLE . '.json';
-			$data = json_decode( file_get_contents( $file ), true )['locale_data']['messages'];
-			$this->assertSame( $locale, $data['']['lang'] );
-			foreach ( $ids as $id ) {
-				$this->assertArrayHasKey( $id, $data, $locale . ': ' . $id );
-				$this->assertNotSame( '', $data[ $id ][0], $locale . ': ' . $id );
-			}
-			foreach ( $plural[1] as $id ) {
-				$this->assertCount( 2, $data[ $id ], $locale . ': ' . $id );
-			}
-		}
 	}
 
 	/**

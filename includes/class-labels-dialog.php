@@ -58,7 +58,7 @@ class Swisslabels_Labels_Dialog {
 			return;
 		}
 		wp_enqueue_script( self::HANDLE, Swisslabels_Assets::url( 'dialog.js' ), array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), Swisslabels_Assets::VERSION, true );
-		wp_set_script_translations( self::HANDLE, 'swiss-shipping-labels', dirname( __DIR__ ) . '/languages' );
+		wp_set_script_translations( self::HANDLE, 'swiss-shipping-labels' );
 		$config = array(
 			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
 			'nonce'     => wp_create_nonce( self::NONCE ),

@@ -51,7 +51,6 @@ includes/class-task.php          WooCommerce Home task
 includes/class-privacy.php       privacy exporter, eraser and policy text
 uninstall.php                    disconnects the store and removes the plugin's options
 assets/                          styles, scripts, icons, fonts (Inter and Bricolage Grotesque, SIL OFL 1.1)
-languages/                       .pot and de_CH, fr_CH, it_CH translations
 tests/, tests-js/                PHPUnit (Brain Monkey) and node:test (jsdom)
 bin/build-zip.py                 builds the zips into dist/
 docker/Dockerfile                PHP 8.3, Composer, PCOV and Xdebug for development
@@ -92,10 +91,8 @@ together.
 
 ## Translations
 
-`languages/*.po` are the sources (formal address: Sie, vous, Lei). Regenerate
-the binary files after editing:
-`docker run --rm -v "$PWD":/app -w /app wordpress:cli i18n make-mo languages`
-and `... i18n make-php languages`.
+The plugin ships no translation files. WordPress.org builds them from
+translate.wordpress.org and WordPress installs them with the plugin.
 
 ## License
 

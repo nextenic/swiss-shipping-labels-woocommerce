@@ -48,7 +48,7 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_style_on_orders_screens( $id ) {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => $id ) );
-		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.1' );
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.2' );
 		Functions\expect( 'wp_enqueue_script' )->never();
 		$this->assets( 'woocommerce_page_x' )->enqueue( 'dashboard' );
 	}
@@ -73,7 +73,7 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_style_on_our_page_by_hook_suffix() {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => 'woo-commerce_page_swiss-shipping-labels' ) );
-		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.1' );
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.2' );
 		$this->assets( 'woo-commerce_page_swiss-shipping-labels' )->enqueue( 'woo-commerce_page_swiss-shipping-labels' );
 	}
 
@@ -84,8 +84,8 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_script_on_plugins_screen() {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => 'plugins' ) );
-		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.1' );
-		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-notice', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/notice.js', array(), '1.0.1', true );
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'swisslabels-admin', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/admin.css', array(), '1.0.2' );
+		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-notice', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/notice.js', array(), '1.0.2', true );
 		$this->assets( 'woocommerce_page_x' )->enqueue( 'dashboard' );
 	}
 
@@ -131,25 +131,6 @@ class AssetsTest extends Swisslabels_WP_Test_Case {
 	public function test_asset_files_exist() {
 		foreach ( array( 'admin.css', 'dialog.js', 'notice.js', 'icon-64.png', 'icon-128.png' ) as $file ) {
 			$this->assertFileExists( dirname( __DIR__ ) . '/assets/' . $file );
-		}
-	}
-
-	/**
-	 * Every plural string of the dialog script is in the .pot and has both forms in each .po.
-	 *
-	 * @return void
-	 */
-	public function test_dialog_plural_strings_are_in_the_language_files() {
-		$languages = dirname( __DIR__ ) . '/languages/';
-		preg_match_all( "/_n\\( '([^']+)', '([^']+)'/", file_get_contents( dirname( __DIR__ ) . '/assets/dialog.js' ), $found, PREG_SET_ORDER );
-		$this->assertNotEmpty( $found );
-		foreach ( $found as $strings ) {
-			$entry = 'msgid "' . $strings[1] . "\"\nmsgid_plural \"" . $strings[2] . '"';
-			$this->assertStringContainsString( $entry, file_get_contents( $languages . 'swiss-shipping-labels.pot' ) );
-			foreach ( array( 'de_CH', 'fr_CH', 'it_CH' ) as $locale ) {
-				$po = file_get_contents( $languages . 'swiss-shipping-labels-' . $locale . '.po' );
-				$this->assertMatchesRegularExpression( '/' . preg_quote( $entry, '/' ) . '\nmsgstr\[0\] "[^"]+"\nmsgstr\[1\] "[^"]+"/', $po );
-			}
 		}
 	}
 }

@@ -41,7 +41,7 @@ shutil.rmtree(dist, ignore_errors=True)
 dist.mkdir()
 
 top = ["swiss-shipping-labels.php", "uninstall.php", "readme.txt"]
-folders = ["includes", "languages", "assets"]
+folders = ["includes", "assets"]
 files = top + [str(p.relative_to(root)) for f in folders for p in sorted((root / f).rglob("*")) if p.is_file()]
 
 

@@ -70,9 +70,9 @@ class ReadmeTest extends Swisslabels_WP_Test_Case {
 		$tag_list = array_map( 'trim', explode( ',', $tags[1] ) );
 		$this->assertSame( 'swiss post', $tag_list[0] );
 		$this->assertLessThanOrEqual( 5, count( $tag_list ) );
-		// Search terms in all four languages.
+		// Search terms in natural sentences, never as a list (WordPress.org review).
 		preg_match( '/^\s*\*\s*Description:\s*(.+)$/m', file_get_contents( $dir . '/swiss-shipping-labels.php' ), $description );
-		foreach ( array( 'Swiss Post', 'shipping labels', 'Schweizerische Post', 'Versandetiketten', 'Paketetiketten', 'Post Labels', 'La Poste Suisse', "étiquettes d'expédition", 'Posta Svizzera', 'etichette di spedizione', 'WebStamps' ) as $term ) {
+		foreach ( array( 'Swiss Post', 'shipping labels', 'parcel labels', 'WebStamps', 'WooCommerce', 'tracking', 'Schweizerische Post', 'La Poste Suisse', 'Posta Svizzera' ) as $term ) {
 			$this->assertStringContainsString( $term, $description[1], $term );
 		}
 		foreach ( array( 'schweizerische post', 'la poste suisse', 'posta svizzera', 'shipping labels' ) as $tag ) {
