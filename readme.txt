@@ -143,7 +143,7 @@ We recommend the latest versions of WordPress, WooCommerce and PHP. Older versio
 
 = Which version combinations are officially supported? =
 
-These combinations are tested with this version of the plugin and officially supported. All of them ran on PHP 7.4, and nine from WordPress 6.3 to 7.2 also on PHP 8.3. High-Performance Order Storage is tested with WooCommerce 7.9 and newer.
+These combinations are tested with this version of the plugin and officially supported. All of them ran on PHP 7.4, and nine from WordPress 6.3 to 7.2 also on PHP 8.3. WordPress 7.2 with WooCommerce 11.4.1 is also tested on PHP 8.4, 8.5 and 8.6. High-Performance Order Storage is tested with WooCommerce 7.9 and newer.
 
 * WordPress 7.2: WooCommerce 11.4.1
 * WordPress 7.1.5: WooCommerce 11.2.3
