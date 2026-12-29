@@ -31,20 +31,23 @@ function swisslabels_boot() {
 	( new Swisslabels_Privacy( $connector ) )->register();
 	( new Swisslabels_Assets( $page ) )->register();
 	( new Swisslabels_Setup_Notice( $connector ) )->register();
-	if ( class_exists( '\Automattic\WooCommerce\Admin\Features\OnboardingTasks\Task' ) ) {
+	// Before WooCommerce 6.4 the Task class has another shape (no constructor, or an abstract parent id).
+	if ( version_compare( WC_VERSION, '6.4', '>=' ) && class_exists( '\Automattic\WooCommerce\Admin\Features\OnboardingTasks\Task' ) ) {
 		require_once __DIR__ . '/class-task.php';
 		Swisslabels_Task::register( $connector );
 	}
 }
 
 /**
- * Declares HPOS and block cart and checkout compatibility.
+ * Declares HPOS and block cart and checkout compatibility. WooCommerce before 7.1 has neither to declare.
  *
  * @return void
  */
 function swisslabels_declare_compatibility() {
-	\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', SWISSLABELS_FILE, true );
-	\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', SWISSLABELS_FILE, true );
+	if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', SWISSLABELS_FILE, true );
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', SWISSLABELS_FILE, true );
+	}
 }
 
 add_action( 'woocommerce_loaded', 'swisslabels_boot' );

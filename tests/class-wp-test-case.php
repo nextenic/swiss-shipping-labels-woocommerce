@@ -44,6 +44,13 @@ abstract class Swisslabels_WP_Test_Case extends TestCase {
 	protected $home = 'https://Shop.Example.ch';
 
 	/**
+	 * Permalink structure ('' is the setting "Plain").
+	 *
+	 * @var string
+	 */
+	protected $permalinks = '/%postname%/';
+
+	/**
 	 * Environment type returned by wp_get_environment_type().
 	 *
 	 * @var string
@@ -111,6 +118,9 @@ abstract class Swisslabels_WP_Test_Case extends TestCase {
 			function ( $key, $default = false ) {
 				if ( 'home' === $key ) {
 					return $this->home;
+				}
+				if ( 'permalink_structure' === $key ) {
+					return $this->permalinks;
 				}
 				return $this->options[ $key ] ?? $default;
 			}
@@ -270,6 +280,14 @@ class Swisslabels_Fake_Wpdb {
 	 */
 	public function prepare( $sql, ...$args ) {
 		return vsprintf( str_replace( '%s', "'%s'", $sql ), $args );
+	}
+
+	/**
+	 * @param string $sql SQL.
+	 * @return string|null 7 as the newest key id.
+	 */
+	public function get_var( $sql ) {
+		return false !== strpos( $sql, 'MAX(key_id)' ) ? '7' : null;
 	}
 
 	/**

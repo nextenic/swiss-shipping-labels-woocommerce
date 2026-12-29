@@ -64,7 +64,7 @@ def labelled(rel, data):
         data = replace_once(data, rb"const DEFAULT_API = '[^']*';", f"const DEFAULT_API = '{api_base}';")
         data = replace_once(data, rb"const APP_NAME    = 'Swiss Shipping Labels';", f"const APP_NAME    = 'Swiss Shipping Labels ({args.label.upper()})';")
         data, n = re.subn(rb"(const [A-Z_]+ += ')swisslabels_", f"\\1swisslabels_{args.label}_".encode(), data)
-        assert n == 6, n
+        assert n == 5, n
     return data
 
 

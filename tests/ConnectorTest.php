@@ -226,6 +226,19 @@ class ConnectorTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
+	 * Plain permalinks: /wc-auth/ and /wp-json/ show the home page, so nothing is sent.
+	 *
+	 * @return void
+	 */
+	public function test_start_connect_refuses_plain_permalinks() {
+		$this->permalinks = '';
+		$this->assertSame( 'permalinks', $this->connector->connect_problem() );
+		$this->assertSame( '', $this->connector->start_connect( 'r' ) );
+		$this->assertSame( array(), $this->requests );
+		$this->assertSame( array(), $this->transients );
+	}
+
+	/**
 	 * No call and no claim for a store without HTTPS or a public domain.
 	 *
 	 * @return void
@@ -268,6 +281,7 @@ class ConnectorTest extends Swisslabels_WP_Test_Case {
 
 		$this->assertTrue( $this->connector->finish_connect() );
 
+		$this->assertSame( array( "DELETE FROM wp_woocommerce_api_keys WHERE description LIKE 'Swiss Shipping Labels - API %' AND key_id <> 7" ), $this->queries, 'keys of earlier connects are revoked, the new one stays' );
 		$this->assertSame( 'sec', $this->options[ Swisslabels_Connector::OPT_SECRET ] );
 		$this->assertSame( self::SHOP, $this->options[ Swisslabels_Connector::OPT_SHOP ] );
 		$this->assertSame( 'shop.example.ch', $this->options[ Swisslabels_Connector::OPT_HOST ] );
@@ -488,35 +502,6 @@ class ConnectorTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * Same host as stored: nothing is sent, but the hour is used up.
-	 *
-	 * @return void
-	 */
-	public function test_sync_site_same_host() {
-		$this->connect();
-		$this->connector->sync_site();
-		$this->assertSame( array(), $this->requests );
-		$this->assertArrayHasKey( Swisslabels_Connector::SITE_CHECK, $this->transients );
-	}
-
-	/**
-	 * A staging or development copy never moves the live shop, and the hour is not used up.
-	 *
-	 * @return void
-	 */
-	public function test_sync_site_only_in_production() {
-		$this->connect();
-		$this->home = 'https://staging.example.ch';
-		foreach ( array( 'staging', 'development', 'local' ) as $environment ) {
-			$this->environment = $environment;
-			$this->connector->sync_site();
-		}
-		$this->assertSame( array(), $this->requests );
-		$this->assertSame( array(), $this->transients );
-		$this->assertSame( 'shop.example.ch', $this->options[ Swisslabels_Connector::OPT_HOST ] );
-	}
-
-	/**
 	 * Only the production site on the stored host counts as the original site.
 	 *
 	 * @return void
@@ -532,88 +517,60 @@ class ConnectorTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * Not connected: no check at all.
+	 * A changed host is only noticed: no call until the merchant confirms. Known staging sites, an
+	 * unchanged host, a subfolder and a store that is not connected are not a move.
 	 *
 	 * @return void
 	 */
-	public function test_sync_site_not_connected() {
+	public function test_moved_from() {
 		$this->home = 'https://new.example.ch';
-		$this->connector->sync_site();
+		$this->assertSame( '', $this->connector->moved_from(), 'not connected' );
+		$this->connect();
+		$this->assertSame( 'shop.example.ch', $this->connector->moved_from() );
+		foreach ( array( 'staging', 'development', 'local' ) as $environment ) {
+			$this->environment = $environment;
+			$this->assertSame( '', $this->connector->moved_from(), $environment );
+		}
+		$this->environment = 'production';
+		$this->home        = 'https://new.example.ch/shop';
+		$this->assertSame( '', $this->connector->moved_from(), 'subfolder' );
+		$this->home = 'https://Shop.Example.ch';
+		$this->assertSame( '', $this->connector->moved_from(), 'same host' );
+		$this->assertFalse( $this->connector->move_site() );
 		$this->assertSame( array(), $this->requests );
-		$this->assertSame( array(), $this->transients );
 	}
 
 	/**
-	 * A new host sends the signed site call once and stores the new host.
+	 * A confirmed move sends the signed site call and stores the new host; a refused one keeps the old host.
 	 *
 	 * @return void
 	 */
-	public function test_sync_site_domain_change_success() {
-		$this->connect();
-		$this->home = 'https://New.Example.ch';
-		$this->respond( 200, array( 'ok' => true ) );
-
-		$this->connector->sync_site();
-
-		$this->assertCount( 1, $this->requests );
-		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/site', $this->requests[0]['url'] );
-		$this->assertSame( array( 'siteUrl' => 'https://new.example.ch' ), json_decode( $this->requests[0]['args']['body'], true ) );
-		$this->assertSame( self::SHOP, $this->requests[0]['args']['headers']['X-SSL-Shop'] );
-		$this->assertSame( 'new.example.ch', $this->options[ Swisslabels_Connector::OPT_HOST ] );
-
-		$this->connector->sync_site();
-		$this->assertCount( 1, $this->requests );
-	}
-
-	/**
-	 * A failed call keeps the old host and the error, and is not retried within the hour.
-	 *
-	 * @return void
-	 */
-	public function test_sync_site_failure_is_throttled() {
+	public function test_move_site() {
 		$this->connect();
 		$this->home = 'https://new.example.ch';
-		$this->respond( 400, array( 'error' => 'keys do not work at the new URL' ) );
-
-		$this->connector->sync_site();
-		$this->connector->sync_site();
-
-		$this->assertCount( 1, $this->requests );
+		$this->respond( 409, array( 'error' => 'other host' ) );
+		$this->assertFalse( $this->connector->move_site() );
 		$this->assertSame( 'shop.example.ch', $this->options[ Swisslabels_Connector::OPT_HOST ] );
-		$this->assertStringContainsString( 'keys do not work', $this->connector->last_error() );
+		$this->assertStringContainsString( 'other host', $this->connector->last_error() );
 
-		unset( $this->transients[ Swisslabels_Connector::SITE_CHECK ] );
-		$this->respond( 200, array( 'ok' => true ) );
-		$this->connector->sync_site();
+		$this->respond( 200, array() );
+		$this->assertTrue( $this->connector->move_site() );
+		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/site', $this->requests[1]['url'] );
+		$this->assertSame( array( 'siteUrl' => 'https://new.example.ch' ), json_decode( $this->requests[1]['args']['body'], true ) );
+		$this->assertArrayHasKey( 'X-SSL-Signature', $this->requests[1]['args']['headers'] );
 		$this->assertSame( 'new.example.ch', $this->options[ Swisslabels_Connector::OPT_HOST ] );
+		$this->assertSame( '', $this->connector->moved_from() );
 	}
 
 	/**
-	 * A plugin that changes home_url() per request domain (WPML, Polylang, domain mapping) is not a
-	 * domain change: only the saved main address counts.
+	 * Multilingual and domain-mapping plugins change home_url() per request, which is no move.
 	 *
 	 * @return void
 	 */
-	public function test_sync_site_ignores_per_domain_home_url() {
+	public function test_moved_from_ignores_per_domain_home_url() {
 		$this->connect();
-		\Brain\Monkey\Functions\when( 'home_url' )->alias( fn( $path = '' ) => 'https://shop.example.de' . $path );
-
-		$this->connector->sync_site();
-
-		$this->assertSame( array(), $this->requests );
-		$this->assertSame( 'https://shop.example.ch', $this->connector->site_url() );
-	}
-
-	/**
-	 * A move into a subfolder sends nothing.
-	 *
-	 * @return void
-	 */
-	public function test_sync_site_subfolder() {
-		$this->connect();
-		$this->home = 'https://new.example.ch/shop';
-		$this->connector->sync_site();
-		$this->assertSame( array(), $this->requests );
+		\Brain\Monkey\Functions\when( 'home_url' )->justReturn( 'https://fr.example.ch' );
+		$this->assertSame( '', $this->connector->moved_from() );
 	}
 
 	/**
@@ -623,13 +580,12 @@ class ConnectorTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_purge() {
 		$this->connect();
-		$this->options[ Swisslabels_Connector::OPT_ERROR ]     = 'e';
-		$this->transients[ Swisslabels_Connector::TRANSIENT ]  = 'c';
-		$this->transients[ Swisslabels_Connector::SITE_CHECK ] = '1';
+		$this->options[ Swisslabels_Connector::OPT_ERROR ]    = 'e';
+		$this->transients[ Swisslabels_Connector::TRANSIENT ] = 'c';
 		$this->connector->purge();
 		$this->assertSame( array(), $this->options );
 		$this->assertSame( array(), $this->transients );
-		$this->assertSame( array( "DELETE FROM wp_woocommerce_api_keys WHERE description LIKE 'Swiss Shipping Labels - API (%'" ), $this->queries, 'the REST key WooCommerce made for the connect is revoked' );
+		$this->assertSame( array( "DELETE FROM wp_woocommerce_api_keys WHERE description LIKE 'Swiss Shipping Labels - API %' AND key_id <> 0" ), $this->queries, 'the REST key WooCommerce made for the connect is revoked' );
 	}
 
 	/**

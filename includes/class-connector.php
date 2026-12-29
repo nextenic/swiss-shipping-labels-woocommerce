@@ -19,7 +19,6 @@ class Swisslabels_Connector {
 	const OPT_ERROR   = 'swisslabels_last_error';
 	const APP_NAME    = 'Swiss Shipping Labels';
 	const TRANSIENT   = 'swisslabels_claim_key';
-	const SITE_CHECK  = 'swisslabels_site_check';
 
 	/**
 	 * The last refused answer of the service: HTTP status and decoded body.
@@ -76,8 +75,10 @@ class Swisslabels_Connector {
 	 * Why this store cannot be connected, checked before any call. The service
 	 * calls the store over the internet, so it needs the HTTPS root of a public
 	 * domain name: no subfolder, no port, no IP address and no local name.
+	 * With the permalink setting "Plain", WordPress answers /wc-auth/ (the approve
+	 * page) and /wp-json/ (the REST API) with the home page, so that is refused too.
 	 *
-	 * @return string '' when it can connect, else subfolder, https or public.
+	 * @return string '' when it can connect, else subfolder, https, public or permalinks.
 	 */
 	public function connect_problem() {
 		if ( '' === $this->site_url() ) {
@@ -91,6 +92,9 @@ class Swisslabels_Connector {
 		$local = (bool) preg_match( '/(^localhost$|\.(local|localhost|internal|lan|home|corp|test|invalid|example)$)/', $host );
 		if ( isset( $parts['port'] ) || false !== filter_var( trim( $host, '[]' ), FILTER_VALIDATE_IP ) || false === strpos( $host, '.' ) || $local ) {
 			return 'public';
+		}
+		if ( '' === (string) get_option( 'permalink_structure', '' ) ) {
+			return 'permalinks';
 		}
 		return '';
 	}
@@ -196,29 +200,32 @@ class Swisslabels_Connector {
 		update_option( self::OPT_SHOP, $data['shop'], false );
 		update_option( self::OPT_SECRET, $data['connectorSecret'], false );
 		update_option( self::OPT_HOST, $this->current_host(), false );
+		$this->revoke_keys( true );
 		return true;
 	}
 
 	/**
-	 * Tells the service the store moved to another domain. Runs only on a production site (a staging copy
-	 * of the database must not move the live shop), at most once per hour, and only when
-	 * the host of the main address differs from the host stored at connect. A failure keeps the old host and
-	 * the error, and is not retried before the hour is over.
+	 * The host this store was connected on, when the main address now has another one. Never acted on
+	 * without the merchant: a copy of the store (staging) looks the same and must not move the live shop.
 	 *
-	 * @return void
+	 * @return string '' when nothing changed, the store is not connected or this is a known staging site.
 	 */
-	public function sync_site() {
-		if ( ! $this->is_connected() || 'production' !== wp_get_environment_type() || false !== get_transient( self::SITE_CHECK ) ) {
-			return;
+	public function moved_from() {
+		$host = (string) get_option( self::OPT_HOST, '' );
+		return $this->is_connected() && $this->is_production() && '' !== $this->site_url() && $host !== $this->current_host() ? $host : '';
+	}
+
+	/**
+	 * Tells the service the store moved to its current address, after the merchant confirmed it.
+	 *
+	 * @return bool True when the service took the new address. A failure keeps the old host and the error.
+	 */
+	public function move_site() {
+		if ( '' === $this->moved_from() || null === $this->signed_post( '/api/woo/site', array( 'siteUrl' => $this->site_url() ) ) ) {
+			return false;
 		}
-		set_transient( self::SITE_CHECK, '1', HOUR_IN_SECONDS );
-		$host = $this->current_host();
-		if ( get_option( self::OPT_HOST, '' ) === $host || '' === $this->site_url() ) {
-			return;
-		}
-		if ( null !== $this->signed_post( '/api/woo/site', array( 'siteUrl' => $this->site_url() ) ) ) {
-			update_option( self::OPT_HOST, $host, false );
-		}
+		update_option( self::OPT_HOST, $this->current_host(), false );
+		return true;
 	}
 
 	/**
@@ -228,7 +235,7 @@ class Swisslabels_Connector {
 	 * @return bool
 	 */
 	public function is_original_site() {
-		return 'production' === wp_get_environment_type() && get_option( self::OPT_HOST, '' ) === $this->current_host();
+		return $this->is_production() && get_option( self::OPT_HOST, '' ) === $this->current_host();
 	}
 
 	/**
@@ -339,16 +346,39 @@ class Swisslabels_Connector {
 	 * @return void
 	 */
 	public function purge() {
-		global $wpdb;
-		// The REST key WooCommerce made for us at the connect ("Swiss Shipping Labels - API (<date>)"),
-		// so the service's access to the store ends with the connection, even if its delete fails.
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}woocommerce_api_keys WHERE description LIKE %s", $wpdb->esc_like( self::APP_NAME . ' - API (' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WooCommerce has no function to delete REST keys; only the plugin's own keys match.
+		// So the service's access to the store ends with the connection, even if its delete fails.
+		$this->revoke_keys( false );
 		delete_option( self::OPT_SECRET );
 		delete_option( self::OPT_SHOP );
 		delete_option( self::OPT_HOST );
 		delete_option( self::OPT_ERROR );
 		delete_transient( self::TRANSIENT );
-		delete_transient( self::SITE_CHECK );
+	}
+
+	/**
+	 * Whether this is a production site. WordPress before 5.5 has no environment type; like the
+	 * default of later versions, that counts as production.
+	 *
+	 * @return bool
+	 */
+	private function is_production() {
+		return ! function_exists( 'wp_get_environment_type' ) || 'production' === wp_get_environment_type();
+	}
+
+	/**
+	 * Deletes the REST keys WooCommerce made for us at each connect: "Swiss Shipping Labels - API (<date>)",
+	 * before WooCommerce 6.0 "Swiss Shipping Labels - API Read/Write (created on <date>)".
+	 *
+	 * @param bool $keep_newest Keep the key of the connect that just finished.
+	 * @return void
+	 */
+	private function revoke_keys( $keep_newest ) {
+		global $wpdb;
+		$ours = $wpdb->esc_like( self::APP_NAME . ' - API ' ) . '%';
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WooCommerce has no function to find or delete REST keys; only the plugin's own keys match.
+		$newest = $keep_newest ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(key_id) FROM {$wpdb->prefix}woocommerce_api_keys WHERE description LIKE %s", $ours ) ) : 0;
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}woocommerce_api_keys WHERE description LIKE %s AND key_id <> %d", $ours, $newest ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 
 	/**

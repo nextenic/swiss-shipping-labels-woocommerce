@@ -344,10 +344,10 @@ test( 'a bulk action on the orders list opens the dialog with the ticked orders,
 		<select name="action"><option value="-1"></option><option value="swisslabels_parcel_labels" selected></option></select>
 		<select name="action2"><option value="-1" selected></option></select>
 		<input type="checkbox" name="id[]" value="5" checked><input type="checkbox" name="id[]" value="6">
-		<input type="checkbox" name="id[]" value="7" checked><input type="checkbox" name="post[]" value="8" checked>` );
+		<input type="checkbox" name="id[]" value="7" checked><input type="checkbox" name="post[]" value="8" checked><input type="checkbox" name="order[]" value="9" checked>` );
 	assert.equal( submit( doc, list ).defaultPrevented, true );
 	await flush();
-	assert.deepEqual( field( calls[ 0 ], 'orderIds[]' ), [ '5', '7', '8' ] );
+	assert.deepEqual( field( calls[ 0 ], 'orderIds[]' ), [ '5', '7', '8', '9' ] );
 	assert.equal( field( calls[ 0 ], 'kind' )[ 0 ], 'parcel' );
 
 	list.querySelector( '[name="action"]' ).value = '-1';
@@ -635,4 +635,40 @@ test( 'the bulk action Open in Swiss Shipping Labels opens the app with the sele
 	const other = addForm( doc, '<select name="action"><option value="trash" selected></option></select><input type="checkbox" name="id[]" value="94" checked>' );
 	assert.equal( submit( doc, other ).defaultPrevented, false, 'other bulk actions submit as usual' );
 	assert.equal( opened.length, 1 );
+} );
+
+test( 'WordPress before 6.2: the dialog mounts and closes with the older render()', async () => {
+	const { doc, dialog, wp } = setup( [ { options: OPTIONS, blocked: [] } ] );
+	const { createRoot } = wp.element;
+	delete wp.element.createRoot;
+	const roots = new Map();
+	wp.element.render = ( node, container ) => {
+		roots.set( container, createRoot( container ) );
+		roots.get( container ).render( node );
+	};
+	wp.element.unmountComponentAtNode = ( container ) => roots.get( container ).unmount();
+	dialog.open( 'parcel', [ '12' ] );
+	await flush();
+	assert.match( text( doc ), /1 order selected/ );
+	byText( doc, 'Cancel' ).click();
+	assert.equal( doc.querySelector( '.swisslabels-modal' ), null );
+} );
+
+test( 'WordPress before 5.2 has no React hooks: the forms submit as without the script', () => {
+	const { doc, wp } = setup();
+	delete wp.element.useState;
+	init( wp, CONFIG, doc ).attach();
+	const list = addForm( doc, '<select name="action"><option value="swisslabels_parcel_labels" selected></option></select><input type="checkbox" name="id[]" value="5" checked>' );
+	assert.equal( submit( doc, list ).defaultPrevented, false );
+	assert.equal( doc.querySelector( '.swisslabels-modal' ), null );
+} );
+
+test( 'HPOS up to WooCommerce 8.0: the order id comes from the address of the order form', async () => {
+	const { doc, calls, dialog } = setup( [ { options: OPTIONS, blocked: [] } ] );
+	dialog.attach();
+	const form = addForm( doc, '<select name="wc_order_action"><option value="swisslabels_create_label" selected></option></select>' );
+	form.setAttribute( 'action', '/wp-admin/admin.php?page=wc-orders&action=edit&id=61' );
+	assert.equal( submit( doc, form ).defaultPrevented, true );
+	await flush();
+	assert.deepEqual( field( calls[ 0 ], 'orderIds[]' ), [ '61' ] );
 } );

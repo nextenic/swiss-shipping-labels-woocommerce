@@ -3,11 +3,11 @@
  * Plugin Name:          Labels for Swiss Post
  * Plugin URI:           https://swiss-shipping-labels.ch
  * Description:          Create Swiss Post shipping labels in WooCommerce: print parcel labels and WebStamps for your orders and send the tracking number to your customers. For stores that ship with Swiss Post (Schweizerische Post, La Poste Suisse, Posta Svizzera).
- * Version:              1.0.2
- * Requires at least:    7.0
+ * Version:              1.0.3
+ * Requires at least:    5.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
- * WC requires at least: 10.0
+ * WC requires at least: 3.5
  * WC tested up to:      11.4
  * Author:               Nextenic GmbH
  * Author URI:           https://www.nextenic.com

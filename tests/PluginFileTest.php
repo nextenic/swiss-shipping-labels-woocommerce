@@ -70,7 +70,7 @@ class PluginFileTest extends Swisslabels_WP_Test_Case {
 	public function test_plugin_header() {
 		$header = file_get_contents( dirname( __DIR__ ) . '/swiss-shipping-labels.php' );
 		$this->assertStringContainsString( 'Requires PHP:         7.4', $header );
-		$this->assertStringContainsString( 'Requires at least:    7.0', $header );
+		$this->assertStringContainsString( 'Requires at least:    5.0', $header );
 		$this->assertStringContainsString( 'WC requires at least:', $header );
 		$this->assertStringContainsString( 'WC tested up to:', $header );
 		$this->assertStringContainsString( 'Requires Plugins:     woocommerce', $header );

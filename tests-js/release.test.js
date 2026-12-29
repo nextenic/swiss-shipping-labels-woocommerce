@@ -85,7 +85,7 @@ test("a --label build is its own plugin: own folder, (DEV) in the name, own opti
     const connector = unzip(dev, "swiss-shipping-labels-dev/includes/class-connector.php");
     assert.match(connector, /const APP_NAME    = 'Swiss Shipping Labels \(DEV\)';/);
     const keys = [...connector.matchAll(/const [A-Z_]+ += '(swisslabels_[a-z_]+)'/g)].map((m) => m[1]);
-    assert.equal(keys.length, 6);
+    assert.equal(keys.length, 5);
     assert.ok(keys.every((k) => k.startsWith("swisslabels_dev_")), keys.join());
 
     execFileSync("python3", [join(copy, "bin/build-zip.py")]);

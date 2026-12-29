@@ -2,7 +2,7 @@
 
 By Swiss Shipping Labels (Nextenic GmbH).
 
-WordPress plugin (PHP 7.4+) that connects a WooCommerce store to
+WordPress plugin (WordPress 5.0+, WooCommerce 3.5+, PHP 7.4+) that connects a WooCommerce store to
 [Swiss Shipping Labels](https://swiss-shipping-labels.ch): create Swiss Post
 parcel labels and WebStamps from the orders list, and see the tracking number
 on each order. The labels themselves are made by the Swiss Shipping Labels
@@ -98,3 +98,8 @@ translate.wordpress.org and WordPress installs them with the plugin.
 
 GPL-2.0-or-later, see [LICENSE](LICENSE). Made by
 [Nextenic GmbH](https://www.nextenic.com).
+
+## Officially supported versions
+
+Every tested WordPress and WooCommerce combination is listed in `readme.txt`, under
+"Which version combinations are officially supported?".

@@ -132,7 +132,7 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	 */
 	public function test_enqueue_on_order_screens( $id ) {
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => $id ) );
-		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-dialog', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/dialog.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), '1.0.2', true );
+		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-dialog', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/dialog.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), '1.0.3', true );
 		Functions\expect( 'wp_set_script_translations' )->once()->with( 'swisslabels-dialog', 'swiss-shipping-labels' );
 		Functions\expect( 'wp_add_inline_script' )->once()->andReturnUsing(
 			function ( $handle, $code, $position ) {

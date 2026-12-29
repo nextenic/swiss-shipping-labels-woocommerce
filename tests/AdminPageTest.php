@@ -55,7 +55,7 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 		$this->page->register();
 		$this->assertNotFalse( has_action( 'admin_menu', array( $this->page, 'add_menu' ) ) );
 		$this->assertNotFalse( has_action( 'admin_init', array( $this->page, 'maybe_finish_connect' ) ) );
-		$this->assertNotFalse( has_action( 'admin_init', array( $this->page, 'maybe_sync_site' ) ) );
+		$this->assertNotFalse( has_action( 'admin_notices', array( $this->page, 'moved_notice' ) ) );
 		$this->assertNotFalse( has_action( 'admin_post_swisslabels_connect', array( $this->page, 'handle_connect' ) ) );
 		$this->assertNotFalse( has_action( 'admin_post_swisslabels_open_app', array( $this->page, 'handle_open_app' ) ) );
 		$this->assertNotFalse( has_action( 'admin_post_swisslabels_delete_now', array( $this->page, 'handle_delete_now' ) ) );
@@ -195,13 +195,27 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
+	 * Plain permalinks: an error notice with a link to the setting and no Connect button.
+	 *
+	 * @return void
+	 */
+	public function test_render_plain_permalinks() {
+		$this->permalinks = '';
+		$html             = $this->capture( array( $this->page, 'render' ) );
+		$this->assertStringContainsString( 'notice-error', $html );
+		$this->assertStringContainsString( 'Settings &gt; Permalinks', $html );
+		$this->assertStringContainsString( 'href="https://shop.example.ch/wp-admin/options-permalink.php"', $html );
+		$this->assertStringNotContainsString( 'value="swisslabels_connect"', $html );
+	}
+
+	/**
 	 * Users without the capability are stopped before anything happens.
 	 *
 	 * @return void
 	 */
 	public function test_handlers_require_capability() {
 		$this->can = false;
-		foreach ( array( 'handle_connect', 'handle_open_app' ) as $method ) {
+		foreach ( array( 'handle_connect', 'handle_open_app', 'handle_move_site' ) as $method ) {
 			try {
 				$this->page->$method();
 				$this->fail( 'wp_die expected' );
@@ -364,22 +378,31 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * Admin loads sync the domain for users with the capability only.
+	 * A changed address: the page asks, the orders screen points to it, and only the button tells the service.
 	 *
 	 * @return void
 	 */
-	public function test_maybe_sync_site() {
+	public function test_moved_store_needs_a_confirmation() {
+		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => 'edit-shop_order' ) );
 		$this->connect();
+		$this->assertSame( '', $this->capture( array( $this->page, 'moved_notice' ) ) );
 		$this->home = 'https://new.example.ch';
-		$this->can  = false;
-		$this->page->maybe_sync_site();
-		$this->assertSame( array(), $this->requests );
-
+		$html       = $this->capture( array( $this->page, 'render' ) );
+		$this->assertStringContainsString( 'connected on shop.example.ch and now runs on https://new.example.ch', $html );
+		$this->assertStringContainsString( 'data-action="swisslabels_move_site"', $html );
+		$this->assertStringContainsString( 'Check the address', $this->capture( array( $this->page, 'moved_notice' ) ) );
+		$this->can = false;
+		$this->assertSame( '', $this->capture( array( $this->page, 'moved_notice' ) ) );
 		$this->can = true;
+		$this->assertSame( array(), $this->requests, 'nothing is sent before the merchant confirms' );
+
+		$this->respond( 409, array( 'error' => 'x' ) );
+		$this->page->handle_move_site();
 		$this->respond( 200, array() );
-		$this->page->maybe_sync_site();
-		$this->assertCount( 1, $this->requests );
-		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/site', $this->requests[0]['url'] );
+		$this->page->handle_move_site();
+		$this->assertStringEndsWith( 'swisslabels_notice=move_failed', $this->redirects[0] );
+		$this->assertStringEndsWith( 'swisslabels_notice=moved', $this->redirects[1] );
+		$this->assertStringNotContainsString( 'swisslabels_move_site', $this->capture( array( $this->page, 'render' ) ) );
 	}
 
 	/**

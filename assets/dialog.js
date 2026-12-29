@@ -421,6 +421,21 @@
 		}
 
 		/**
+		 * @param {HTMLElement} container Where the dialog goes.
+		 * @return {{render: Function, unmount: Function}} A React root. WordPress before 6.2 has no createRoot: the same on its older render().
+		 */
+		function mount( container ) {
+			return wp.element.createRoot ? wp.element.createRoot( container ) : {
+				render: function ( node ) {
+					wp.element.render( node, container );
+				},
+				unmount: function () {
+					wp.element.unmountComponentAtNode( container );
+				}
+			};
+		}
+
+		/**
 		 * Shows the dialog.
 		 *
 		 * @param {string}   kind     parcel or letter.
@@ -432,7 +447,7 @@
 			var container = doc.createElement( 'div' );
 			doc.body.appendChild( container );
 			doc.documentElement.classList.add( 'swisslabels-modal-open' );
-			var rootNode = wp.element.createRoot( container );
+			var rootNode = mount( container );
 			rootNode.render( el( Dialog, {
 				kind: kind,
 				orderIds: orderIds,
@@ -462,19 +477,25 @@
 
 		/**
 		 * @param {HTMLFormElement} form The order edit form.
-		 * @return {string} The order id, legacy (post_ID) or HPOS (id).
+		 * @return {string} The order id, legacy (post_ID) or HPOS (id). HPOS up to WooCommerce 8.0 has it only in the form's address.
 		 */
 		function orderIdOf( form ) {
 			var input = form.querySelector( 'input[name="post_ID"], input[name="id"]' );
-			return input ? input.value : '';
+			var address = /[?&]id=(\d+)/.exec( form.getAttribute( 'action' ) || '' );
+			return input ? input.value : ( address ? address[ 1 ] : '' );
 		}
 
 		/**
 		 * Takes over the bulk actions and the order action from the page forms.
+		 * WordPress before 5.2 has no React hooks, which the dialog needs: the forms then submit
+		 * as without JavaScript and PHP opens the app with the orders.
 		 *
 		 * @return {void}
 		 */
 		function attach() {
+			if ( ! useState ) {
+				return;
+			}
 			doc.addEventListener( 'submit', function ( event ) {
 				var form = event.target;
 				var bulk = chosenBulkAction( form );
@@ -484,8 +505,9 @@
 				var single = form.querySelector( 'select[name="wc_order_action"]' );
 				var ids;
 				var kind;
+				// id[]: HPOS list, order[]: HPOS list up to WooCommerce 8.0, post[]: legacy list.
 				var checked = function () {
-					return [].map.call( form.querySelectorAll( 'input[name="id[]"]:checked, input[name="post[]"]:checked' ), function ( box ) {
+					return [].map.call( form.querySelectorAll( 'input[name="id[]"]:checked, input[name="order[]"]:checked, input[name="post[]"]:checked' ), function ( box ) {
 						return box.value;
 					} );
 				};

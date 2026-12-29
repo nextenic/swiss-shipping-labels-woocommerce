@@ -276,11 +276,14 @@ class Swisslabels_Order_Actions {
 	}
 
 	/**
-	 * Shows the last error after a failed bulk action.
+	 * Shows the last error after a failed bulk action, to users who can use the plugin.
 	 *
 	 * @return void
 	 */
 	public function bulk_notice() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only, counts are cast to int.
 		if ( isset( $_GET['swisslabels_fulfilled'], $_GET['swisslabels_skipped'] ) ) {
 			$done    = absint( $_GET['swisslabels_fulfilled'] );

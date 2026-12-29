@@ -195,6 +195,8 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$html = $this->capture( array( $this->actions, 'bulk_notice' ) );
 		$this->assertStringContainsString( 'notice-error', $html );
 		$this->assertStringContainsString( 'could not be opened. The store is not connected.', $html );
+		$this->can = false;
+		$this->assertSame( '', $this->capture( array( $this->actions, 'bulk_notice' ) ), 'an editor does not see it' );
 	}
 
 	/**

@@ -52,7 +52,8 @@ class Swisslabels_Admin_Page {
 	public function register() {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_init', array( $this, 'maybe_finish_connect' ) );
-		add_action( 'admin_init', array( $this, 'maybe_sync_site' ) );
+		add_action( 'admin_notices', array( $this, 'moved_notice' ) );
+		add_action( 'admin_post_swisslabels_move_site', array( $this, 'handle_move_site' ) );
 		add_action( 'admin_post_swisslabels_connect', array( $this, 'handle_connect' ) );
 		add_action( 'admin_post_swisslabels_open_app', array( $this, 'handle_open_app' ) );
 		add_action( 'admin_post_swisslabels_delete_now', array( $this, 'handle_delete_now' ) );
@@ -196,13 +197,24 @@ class Swisslabels_Admin_Page {
 	}
 
 	/**
-	 * Admin page loads: tells the service when the store moved to another domain (throttled in the connector).
+	 * Confirmed "Move to this address": tells the service the store's new address.
 	 *
 	 * @return void
 	 */
-	public function maybe_sync_site() {
-		if ( current_user_can( self::CAP ) ) {
-			$this->connector->sync_site();
+	public function handle_move_site() {
+		$this->guard( 'swisslabels_move_site' );
+		$this->redirect( add_query_arg( 'swisslabels_notice', $this->connector->move_site() ? 'moved' : 'move_failed', $this->page_url() ) );
+	}
+
+	/**
+	 * On the orders and Plugins screens: says that the address changed and links to the page, where the merchant decides.
+	 *
+	 * @return void
+	 */
+	public function moved_notice() {
+		$screen = get_current_screen();
+		if ( $screen && in_array( $screen->id, Swisslabels_Assets::STYLE_SCREENS, true ) && current_user_can( self::CAP ) && '' !== $this->connector->moved_from() ) {
+			echo '<div class="notice notice-warning"><p>' . esc_html__( 'The address of your store changed. Swiss Shipping Labels still uses the old one.', 'swiss-shipping-labels' ) . ' <a href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Check the address', 'swiss-shipping-labels' ) . '</a></p></div>';
 		}
 	}
 
@@ -220,6 +232,9 @@ class Swisslabels_Admin_Page {
 		$supported = '' === $problem;
 		echo '<div class="wrap swisslabels-wrap"><div class="swisslabels-app"><header class="swisslabels-header"><h1 class="swisslabels-title"><img class="swisslabels-logo" src="' . esc_url( Swisslabels_Assets::url( 'icon-128.png' ) ) . '" alt="" width="44" height="44"><span>' . esc_html__( 'Swiss Shipping Labels', 'swiss-shipping-labels' ) . '</span>' . ( '' === self::build_label() ? '' : '<span class="swisslabels-build">' . esc_html( self::build_label() ) . '</span>' ) . '</h1></header><main class="swisslabels-main">';
 		$this->render_notices( $problem );
+		if ( '' !== $this->connector->moved_from() ) {
+			$this->render_moved();
+		}
 		echo '<section class="swisslabels-card"><div class="swisslabels-card__body"><p>' . esc_html__( 'Create Swiss Post labels and WebStamps for your orders in the Swiss Shipping Labels app.', 'swiss-shipping-labels' ) . '</p>';
 		if ( $connected && $supported && isset( $_GET['swisslabels_confirm_reconnect'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows the confirm step; the reconnect itself checks its nonce.
 			$this->render_reconnect_confirm();
@@ -253,14 +268,17 @@ class Swisslabels_Admin_Page {
 	private function render_notices( $problem ) {
 		$address  = $this->connector->site_url();
 		$problems = array(
-			'subfolder' => __( 'This site is installed in a subfolder or has no host name. Swiss Shipping Labels needs a store at the root of its own domain.', 'swiss-shipping-labels' ),
+			'subfolder'  => __( 'This site is installed in a subfolder or has no host name. Swiss Shipping Labels needs a store at the root of its own domain.', 'swiss-shipping-labels' ),
 			/* translators: %s: the store address, e.g. http://shop.example.ch */
-			'https'     => sprintf( __( 'Your store address %s does not use HTTPS. Swiss Shipping Labels can only connect a store that runs on HTTPS with a valid SSL certificate. Install a certificate, then change the address to https:// under Settings > General.', 'swiss-shipping-labels' ), $address ),
+			'https'      => sprintf( __( 'Your store address %s does not use HTTPS. Swiss Shipping Labels can only connect a store that runs on HTTPS with a valid SSL certificate. Install a certificate, then change the address to https:// under Settings > General.', 'swiss-shipping-labels' ), $address ),
 			/* translators: %s: the store address, e.g. https://localhost:8080 */
-			'public'    => sprintf( __( 'Your store address %s is not a public domain. Swiss Shipping Labels connects to your store over the internet, so it needs a public domain name with HTTPS and no port. Local addresses such as localhost, IP addresses and .local domains cannot be connected.', 'swiss-shipping-labels' ), $address ),
+			'public'     => sprintf( __( 'Your store address %s is not a public domain. Swiss Shipping Labels connects to your store over the internet, so it needs a public domain name with HTTPS and no port. Local addresses such as localhost, IP addresses and .local domains cannot be connected.', 'swiss-shipping-labels' ), $address ),
+			'permalinks' => __( 'Your store uses the permalink setting "Plain". WooCommerce cannot show its approve page or answer Swiss Shipping Labels with it. Open Settings > Permalinks, choose another structure, for example "Post name", save, then come back and click Connect.', 'swiss-shipping-labels' ),
 		);
 		if ( isset( $problems[ $problem ] ) ) {
-			$this->render_notice( 'error', $problems[ $problem ] );
+			// Only administrators can open the permalink settings, a shop manager cannot.
+			$link = 'permalinks' === $problem && current_user_can( 'manage_options' ) ? admin_url( 'options-permalink.php' ) : '';
+			$this->render_notice( 'error', $problems[ $problem ], $link, __( 'Open permalink settings', 'swiss-shipping-labels' ) );
 		}
 		$messages = array(
 			/* translators: %s: the store address, e.g. https://shop.example.ch */
@@ -271,6 +289,8 @@ class Swisslabels_Admin_Page {
 			'denied'        => array( 'warning', __( 'The connection was not approved. Click Connect to try again.', 'swiss-shipping-labels' ) ),
 			'failed'        => array( 'error', __( 'Connecting failed. Click Reconnect to try again.', 'swiss-shipping-labels' ) ),
 			'open_failed'   => array( 'error', __( 'The app could not be opened. Click Reconnect if this keeps happening.', 'swiss-shipping-labels' ) ),
+			'moved'         => array( 'success', __( 'Swiss Shipping Labels now uses the new address.', 'swiss-shipping-labels' ) ),
+			'move_failed'   => array( 'error', __( 'The new address could not be saved. Please try again, or click Reconnect.', 'swiss-shipping-labels' ) ),
 			'deleted'       => array( 'success', __( 'Your data is being deleted and the store is disconnected.', 'swiss-shipping-labels' ) ),
 			'delete_failed' => array( 'error', __( 'Your data could not be deleted. Please try again.', 'swiss-shipping-labels' ) ),
 		);
@@ -278,6 +298,20 @@ class Swisslabels_Admin_Page {
 		if ( isset( $messages[ $key ] ) ) {
 			$this->render_notice( $messages[ $key ][0], $messages[ $key ][1] );
 		}
+	}
+
+	/**
+	 * Prints the card that asks whether the store really moved, or is a copy.
+	 *
+	 * @return void
+	 */
+	private function render_moved() {
+		echo '<section class="swisslabels-card"><header class="swisslabels-card__head"><h2>' . esc_html__( 'Did your store move?', 'swiss-shipping-labels' ) . '</h2></header><div class="swisslabels-card__body"><p>'
+			/* translators: 1: old host, e.g. shop.example.ch, 2: new address, e.g. https://new.example.ch */
+			. esc_html( sprintf( __( 'This store was connected on %1$s and now runs on %2$s. If it moved for good, confirm the new address, so your orders keep syncing.', 'swiss-shipping-labels' ), $this->connector->moved_from(), $this->connector->site_url() ) ) . '</p><p>'
+			. esc_html__( 'If this is a copy for testing (staging), do not confirm: Swiss Shipping Labels would read the orders of the copy instead of your live store.', 'swiss-shipping-labels' ) . '</p><div class="swisslabels-actions">';
+		$this->render_button( 'swisslabels_move_site', __( 'Move to this address', 'swiss-shipping-labels' ), 'secondary', '' );
+		echo '</div></div></section>';
 	}
 
 	/**
@@ -315,10 +349,12 @@ class Swisslabels_Admin_Page {
 	 *
 	 * @param string $type    error, warning or success.
 	 * @param string $message Text.
+	 * @param string $link    URL of the link after the text, '' for none.
+	 * @param string $label   Link text.
 	 * @return void
 	 */
-	private function render_notice( $type, $message ) {
-		echo '<div class="notice inline notice-' . esc_attr( $type ) . '"><p>' . esc_html( $message ) . '</p></div>';
+	private function render_notice( $type, $message, $link = '', $label = '' ) {
+		echo '<div class="notice inline notice-' . esc_attr( $type ) . '"><p>' . esc_html( $message ) . ( '' === $link ? '' : ' <a href="' . esc_url( $link ) . '">' . esc_html( $label ) . '</a>' ) . '</p></div>';
 	}
 
 	/**
