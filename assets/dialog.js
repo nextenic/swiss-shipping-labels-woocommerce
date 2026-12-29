@@ -430,7 +430,7 @@
 					wp.element.render( node, container );
 				},
 				unmount: function () {
-					wp.element.unmountComponentAtNode( container );
+					wp.element.render( null, container );
 				}
 			};
 		}

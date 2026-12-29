@@ -643,15 +643,20 @@ test( 'WordPress before 6.2: the dialog mounts and closes with the older render(
 	delete wp.element.createRoot;
 	const roots = new Map();
 	wp.element.render = ( node, container ) => {
+		if ( null === node ) {
+			roots.get( container ).unmount();
+			roots.delete( container );
+			return;
+		}
 		roots.set( container, createRoot( container ) );
 		roots.get( container ).render( node );
 	};
-	wp.element.unmountComponentAtNode = ( container ) => roots.get( container ).unmount();
 	dialog.open( 'parcel', [ '12' ] );
 	await flush();
 	assert.match( text( doc ), /1 order selected/ );
 	byText( doc, 'Cancel' ).click();
 	assert.equal( doc.querySelector( '.swisslabels-modal' ), null );
+	assert.equal( roots.size, 0, 'the dialog is unmounted, not only removed' );
 } );
 
 test( 'WordPress before 5.2 has no React hooks: the forms submit as without the script', () => {
