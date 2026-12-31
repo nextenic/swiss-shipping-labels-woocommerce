@@ -2,6 +2,7 @@
 """Builds dist/swiss-shipping-labels-wporg.zip and dist/swiss-shipping-labels-woocommerce.zip.
 
 Only SWISSLABELS_CHANNEL in includes/channel.php differs between the two.
+languages/*.po goes in as .mo (PHP texts) and .json (script texts).
 
     python3 bin/build-zip.py [--api-base https://woo.app.example.com --label test]
 
@@ -14,8 +15,11 @@ menu and the page title, and its own options and REST key name, so the two
 connections never mix. Only one of them can be active at a time.
 """
 import argparse
+import ast
+import json
 import re
 import shutil
+import struct
 import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
@@ -43,6 +47,55 @@ dist.mkdir()
 top = ["swiss-shipping-labels.php", "uninstall.php", "readme.txt"]
 folders = ["includes", "assets"]
 files = top + [str(p.relative_to(root)) for f in folders for p in sorted((root / f).rglob("*")) if p.is_file()]
+
+
+def read_po(path):
+    """The entries of a .po file: {msgid or (msgid, plural): [translations]}; "" is the header."""
+    entries = {}
+    for block in re.split(r"\n\s*\n", path.read_text("utf-8")):
+        entry, key = {}, None
+        for line in block.splitlines():
+            if line.startswith("#") or not line.strip():
+                continue
+            start = re.match(r'(msg\S+) (?=")', line)
+            if start:
+                key = start[1]
+                line = line[start.end():]
+            entry[key] = entry.get(key, "") + ast.literal_eval(line)
+        if entry:
+            msgid = entry["msgid"]
+            plural = entry.get("msgid_plural")
+            entries[(msgid, plural) if plural else msgid] = [entry[k] for k in sorted(entry) if k.startswith("msgstr")]
+    return entries
+
+
+def to_mo(entries):
+    """The entries as a GNU .mo file."""
+    pairs = sorted(("\0".join(k) if isinstance(k, tuple) else k).encode() + b"\1" + "\0".join(v).encode() for k, v in entries.items())
+    ids, texts = zip(*(p.split(b"\1", 1) for p in pairs))
+    n = len(pairs)
+    offset = 28 + 16 * n
+    tables, data = b"", b""
+    for part in (ids, texts):
+        for value in part:
+            tables += struct.pack("<II", len(value), offset + len(data))
+            data += value + b"\0"
+    return struct.pack("<7I", 0x950412DE, 0, n, 28, 28 + 8 * n, 0, offset) + tables + data
+
+
+def to_json(entries):
+    """The entries in the form wp.i18n.setLocaleData() reads."""
+    header = dict(line.split(": ", 1) for line in entries[""][0].splitlines())
+    messages = {"": {"domain": "messages", "lang": header["Language"], "plural-forms": header["Plural-Forms"]}}
+    messages.update({(k[0] if isinstance(k, tuple) else k): v for k, v in entries.items() if k})
+    return json.dumps({"locale_data": {"messages": messages}}, ensure_ascii=False).encode()
+
+
+translations = {}
+for po in sorted((root / "languages").glob("*.po")):
+    entries = read_po(po)
+    translations[f"languages/{po.stem}.mo"] = to_mo(entries)
+    translations[f"languages/{po.stem}.json"] = to_json(entries)
 
 
 def replace_once(data, pattern, value):
@@ -77,5 +130,7 @@ for channel in ("wporg", "woocommerce"):
                 data = replace_once(data, rb"define\( 'SWISSLABELS_CHANNEL', '[a-z]*' \);", f"define( 'SWISSLABELS_CHANNEL', '{channel}' );")
             if args.label:
                 data = labelled(rel, data)
+            z.writestr(f"{folder}/{rel}", data)
+        for rel, data in translations.items():
             z.writestr(f"{folder}/{rel}", data)
     print(path, path.stat().st_size)

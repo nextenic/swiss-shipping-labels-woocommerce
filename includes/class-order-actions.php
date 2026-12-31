@@ -15,9 +15,9 @@ class Swisslabels_Order_Actions {
 	const ACTION = 'swisslabels_create_labels';
 
 	/**
-	 * Bulk actions the dialog script handles; without JavaScript they open the app like ACTION.
+	 * Bulk and order action that creates labels in a window; without JavaScript it opens the app like ACTION.
 	 */
-	const DIALOG_ACTIONS = array( 'swisslabels_parcel_labels', 'swisslabels_webstamps' );
+	const CREATE_ACTION = 'swisslabels_create_label';
 
 	/**
 	 * Bulk and order action that completes orders with the tracking number of their label.
@@ -60,8 +60,7 @@ class Swisslabels_Order_Actions {
 		add_filter( 'manage_edit-shop_order_columns', array( $this, 'add_column' ) );
 		add_action( 'manage_shop_order_posts_custom_column', array( $this, 'render_column_legacy' ), 10, 2 );
 		add_filter( 'woocommerce_order_actions', array( $this, 'add_order_action' ) );
-		add_action( 'woocommerce_order_action_swisslabels_create_label', array( $this, 'handle_order_action' ) );
-		add_action( 'woocommerce_order_action_swisslabels_create_webstamp', array( $this, 'handle_order_action' ) );
+		add_action( 'woocommerce_order_action_' . self::CREATE_ACTION, array( $this, 'handle_order_action' ) );
 		add_action( 'woocommerce_order_action_swisslabels_open_order', array( $this, 'handle_order_action' ) );
 		add_action( 'woocommerce_order_action_' . self::FULFILL_ACTION, array( $this, 'handle_fulfill_order_action' ) );
 		add_action( 'add_meta_boxes', array( $this, 'add_meta_box' ) );
@@ -177,16 +176,15 @@ class Swisslabels_Order_Actions {
 	}
 
 	/**
-	 * Adds "Create Swiss Post label", "Create WebStamp", "Fulfill with Swiss Post tracking" and "Open in Swiss Shipping Labels" to the order actions dropdown.
+	 * Adds "Create Swiss Post label", "Fulfill with Swiss Post tracking" and "Open in Swiss Shipping Labels" to the order actions dropdown.
 	 *
 	 * @param array $actions Order actions.
 	 * @return array
 	 */
 	public function add_order_action( $actions ) {
-		$actions['swisslabels_create_label']    = __( 'Create Swiss Post label', 'swiss-shipping-labels' );
-		$actions['swisslabels_create_webstamp'] = __( 'Create WebStamp', 'swiss-shipping-labels' );
-		$actions[ self::FULFILL_ACTION ]        = __( 'Fulfill with Swiss Post tracking', 'swiss-shipping-labels' );
-		$actions['swisslabels_open_order']      = __( 'Open in Swiss Shipping Labels', 'swiss-shipping-labels' );
+		$actions[ self::CREATE_ACTION ]    = __( 'Create Swiss Post label', 'swiss-shipping-labels' );
+		$actions[ self::FULFILL_ACTION ]   = __( 'Fulfill with Swiss Post tracking', 'swiss-shipping-labels' );
+		$actions['swisslabels_open_order'] = __( 'Open in Swiss Shipping Labels', 'swiss-shipping-labels' );
 		return $actions;
 	}
 
@@ -242,22 +240,21 @@ class Swisslabels_Order_Actions {
 	} // @codeCoverageIgnoreEnd
 
 	/**
-	 * Adds the bulk actions: two open the dialog (script), one opens the app.
+	 * Adds the bulk actions: create and fulfill open a window (script), the last one opens the app.
 	 *
 	 * @param array $actions Bulk actions.
 	 * @return array
 	 */
 	public function add_bulk_action( $actions ) {
-		$actions['swisslabels_parcel_labels'] = __( 'Create Swiss Post parcel labels', 'swiss-shipping-labels' );
-		$actions['swisslabels_webstamps']     = __( 'Create WebStamps', 'swiss-shipping-labels' );
-		$actions[ self::FULFILL_ACTION ]      = __( 'Fulfill with Swiss Post tracking', 'swiss-shipping-labels' );
-		$actions[ self::ACTION ]              = __( 'Open in Swiss Shipping Labels', 'swiss-shipping-labels' );
+		$actions[ self::CREATE_ACTION ]  = __( 'Create Swiss Post labels', 'swiss-shipping-labels' );
+		$actions[ self::FULFILL_ACTION ] = __( 'Fulfill with Swiss Post tracking', 'swiss-shipping-labels' );
+		$actions[ self::ACTION ]         = __( 'Open in Swiss Shipping Labels', 'swiss-shipping-labels' );
 		return $actions;
 	}
 
 	/**
 	 * Sends the merchant to the app with the selected orders. WordPress has already checked the bulk nonce.
-	 * The two dialog actions are normally handled by the script; this is their fallback without JavaScript.
+	 * Create and fulfill are normally handled by the script; this is their fallback without JavaScript.
 	 *
 	 * @param string $redirect Redirect URL.
 	 * @param string $action   Chosen bulk action.
@@ -268,7 +265,7 @@ class Swisslabels_Order_Actions {
 		if ( self::FULFILL_ACTION === $action ) {
 			return $this->fulfill( $ids, $redirect );
 		}
-		if ( self::ACTION !== $action && ! in_array( $action, self::DIALOG_ACTIONS, true ) ) {
+		if ( ! in_array( $action, array( self::ACTION, self::CREATE_ACTION ), true ) ) {
 			return $redirect;
 		}
 		$url = current_user_can( 'manage_woocommerce' ) ? $this->connector->open_app_url( array_filter( array_map( 'absint', $ids ) ) ) : '';
@@ -324,7 +321,7 @@ class Swisslabels_Order_Actions {
 	}
 
 	/**
-	 * Prints the tracking box.
+	 * Prints the tracking box. "Create label" opens the window of the script; it is hidden without JavaScript.
 	 *
 	 * @param WP_Post|WC_Order $post_or_order Legacy post or order object.
 	 * @return void
@@ -332,10 +329,13 @@ class Swisslabels_Order_Actions {
 	public function render_box( $post_or_order ) {
 		$order    = ( $post_or_order instanceof WP_Post ) ? wc_get_order( $post_or_order->ID ) : $post_or_order;
 		$tracking = $order->get_meta( '_swisslabels_tracking' );
+		// "Open label" is the main button of a box that has one, else "Create label".
+		$has_label = false;
 		if ( is_array( $tracking ) && ! empty( $tracking['number'] ) ) {
 			echo '<div class="swisslabels-box"><p>' . esc_html( $tracking['number'] ) . '</p>';
 			$menu = self::label_menu_url( $tracking );
 			if ( '' !== $menu ) {
+				$has_label = true;
 				echo '<p><a class="swisslabels-box-link swisslabels-box-link--primary" href="' . esc_url( $menu ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Open label (print, download)', 'swiss-shipping-labels' ) . '</a></p>';
 			}
 			if ( ! empty( $tracking['url'] ) ) {
@@ -343,6 +343,9 @@ class Swisslabels_Order_Actions {
 			}
 		} else {
 			echo '<div class="swisslabels-box"><p>' . esc_html__( 'No tracking number yet.', 'swiss-shipping-labels' ) . '</p>';
+		}
+		if ( current_user_can( 'manage_woocommerce' ) ) {
+			echo '<p class="hide-if-no-js"><button type="button" class="swisslabels-box-link' . ( $has_label ? '' : ' swisslabels-box-link--primary' ) . '" data-swisslabels-order="' . absint( $order->get_id() ) . '">' . esc_html__( 'Create label', 'swiss-shipping-labels' ) . '</button></p>';
 		}
 		$link = wp_nonce_url( admin_url( 'admin-post.php?action=swisslabels_open_app&order=' . absint( $order->get_id() ) ), 'swisslabels_open_app' );
 		echo '<p><a class="swisslabels-box-link" href="' . esc_url( $link ) . '" target="_blank" rel="noopener">' . esc_html__( 'Open this order in Swiss Shipping Labels', 'swiss-shipping-labels' ) . '</a></p></div>';

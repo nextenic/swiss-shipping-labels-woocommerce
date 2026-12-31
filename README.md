@@ -24,9 +24,10 @@ The WooCommerce authorize screen needs HTTPS and the WooCommerce REST API.
 | Place | What it does |
 | --- | --- |
 | Orders list column "Swiss Post" | Badge "Queued", "Failed" or "Label created", with the tracking link |
-| Order page action "Create Swiss Post label" | Opens the create labels dialog for this order |
-| Bulk actions "Create Swiss Post parcel labels", "Create WebStamps" | Opens the dialog for the selected orders |
-| Tracking box on the order page | Tracking number, label link and "Open this order in Swiss Shipping Labels" |
+| Order page action "Create Swiss Post label", button "Create label" | Opens the window of this order: address, labels, new label |
+| Bulk action "Create Swiss Post labels" | Opens the window for the selected orders: options, customs, create, results |
+| Bulk action "Fulfill with Swiss Post tracking" | Opens the window that completes the orders with a label |
+| Tracking box on the order page | Tracking number, label link, "Create label" and "Open this order in Swiss Shipping Labels" |
 | Menu "Swiss Shipping Labels", also under WooCommerce | Connection status, settings, "Delete my data" |
 | Plugins screen | Dismissible connect notice, hidden once connected |
 | WooCommerce Home | Task "Connect Swiss Shipping Labels" |
@@ -44,13 +45,16 @@ includes/channel.php             SWISSLABELS_CHANNEL build constant ('wporg' or 
 includes/class-connector.php     connect and signed calls to the service
 includes/class-admin-page.php    WooCommerce > Swiss Shipping Labels
 includes/class-order-actions.php bulk actions, order action, Swiss Post column, tracking box
-includes/class-labels-dialog.php create labels dialog (assets/dialog.js) and its admin-ajax calls
+includes/class-labels-dialog.php loads the windows and makes their admin-ajax calls
+includes/class-translations.php  loads the bundled languages
 includes/class-assets.php        styles for the plugin page and the orders lists
 includes/class-setup-notice.php  connect notice on the Plugins screen
 includes/class-task.php          WooCommerce Home task
 includes/class-privacy.php       privacy exporter, eraser and policy text
 uninstall.php                    disconnects the store and removes the plugin's options
-assets/                          styles, scripts, icons, fonts (Inter and Bricolage Grotesque, SIL OFL 1.1)
+assets/dialog.js                 the windows; dialog-ui.js has their parts, dialog-customs.js the customs form
+assets/                          styles, other scripts, icons, fonts (Inter and Bricolage Grotesque, SIL OFL 1.1)
+languages/                       German, French and Italian texts (.po)
 tests/, tests-js/                PHPUnit (Brain Monkey) and node:test (jsdom)
 bin/build-zip.py                 builds the zips into dist/
 docker/Dockerfile                PHP 8.3, Composer, PCOV and Xdebug for development
@@ -68,7 +72,7 @@ ssl composer test               # PHPUnit
 ssl composer test:coverage      # fails below 100 % of statements and methods
 ssl composer lint               # PHPCS, WordPress standard
 ssl composer compat             # PHP 7.4 to 8.4 compatibility
-npm install && npm run test:js  # dialog script tests
+npm install && npm run test:js  # window scripts, translations and release tests
 ```
 
 `define( 'SWISSLABELS_API_BASE', 'https://woo.app.example.com' );` in
@@ -98,8 +102,11 @@ WordPress.org needs a new version.
 
 ## Translations
 
-The plugin ships no translation files. WordPress.org builds them from
-translate.wordpress.org and WordPress installs them with the plugin.
+`languages/*.po` holds the German, French and Italian texts (formal: Sie, vous,
+Lei), used for every regional variant. `bin/build-zip.py` compiles them into the
+zips as `.mo` (PHP) and `.json` (scripts). A language pack from
+translate.wordpress.org wins once one is installed. After changing a text, change
+all three files: a test fails when one is missing.
 
 ## License
 

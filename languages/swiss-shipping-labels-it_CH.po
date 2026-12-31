@@ -1,0 +1,657 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Labels for Swiss Post\n"
+"Report-Msgid-Bugs-To: contact@swiss-shipping-labels.ch\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: it_CH\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Labels for Swiss Post"
+msgstr "Etichette per la Posta Svizzera"
+
+msgid "Create Swiss Post shipping labels in WooCommerce: print parcel labels and WebStamps for your orders and send the tracking number to your customers. For stores that ship with Swiss Post (Schweizerische Post, La Poste Suisse, Posta Svizzera)."
+msgstr "Crei etichette di spedizione della Posta Svizzera in WooCommerce: stampi etichette per pacchi e WebStamp per i Suoi ordini e invii il numero di tracciamento ai Suoi clienti."
+
+msgid "The customs declaration is empty. Add at least one item with a quantity."
+msgstr "La dichiarazione doganale è vuota. Aggiunga almeno un articolo con una quantità."
+
+msgid "Every declared item needs a description."
+msgstr "Ogni articolo dichiarato deve avere una descrizione."
+
+msgid "Every declared item needs a value greater than zero."
+msgstr "Ogni articolo dichiarato deve avere un valore maggiore di zero."
+
+msgid "Customs declaration"
+msgstr "Dichiarazione doganale"
+
+msgid "Declare what is in this parcel. Swiss Post prints the export declaration and commercial invoice from these values."
+msgstr "Dichiari il contenuto di questo pacco. La Posta stampa la dichiarazione d'esportazione e la fattura commerciale in base a questi dati."
+
+msgid "Test mode is on. This waybill is created cancelled and with a watermark. Do not use it to ship."
+msgstr "La modalità di test è attiva. Questa lettera di vettura viene creata annullata e con filigrana. Non la usi per spedire."
+
+msgid "Sale of goods"
+msgstr "Vendita di merci"
+
+msgid "Gift"
+msgstr "Regalo"
+
+msgid "Commercial sample"
+msgstr "Campione commerciale"
+
+msgid "Documents"
+msgstr "Documenti"
+
+msgid "Returned goods"
+msgstr "Merce di ritorno"
+
+msgid "Other"
+msgstr "Altro"
+
+#, php-format
+msgid "Item %d description"
+msgstr "Descrizione articolo %d"
+
+msgid "Quantity"
+msgstr "Quantità"
+
+#, php-format
+msgid "Unit value (%s)"
+msgstr "Valore unitario (%s)"
+
+msgid "Weight (g)"
+msgstr "Peso (g)"
+
+msgid "HS tariff code"
+msgstr "Codice tariffario SA"
+
+msgid "Made in (country code)"
+msgstr "Prodotto in (codice paese)"
+
+#, php-format
+msgid "Line total: %s"
+msgstr "Totale riga: %s"
+
+msgid "Remove item"
+msgstr "Rimuovi articolo"
+
+msgid "Reason for export"
+msgstr "Motivo dell'esportazione"
+
+msgid "Currency"
+msgstr "Valuta"
+
+msgid "Add item"
+msgstr "Aggiungi articolo"
+
+msgid "The HS code is optional. Without it, customs can hold the parcel. Look up codes at"
+msgstr "Il codice SA è facoltativo. Senza di esso la dogana può trattenere il pacco. Cerchi i codici su"
+
+msgid "Totals"
+msgstr "Totali"
+
+msgid "IOSS number (EU shipments under €150)"
+msgstr "Numero IOSS (invii UE sotto 150 €)"
+
+msgid "UK VAT number (UK shipments under £135)"
+msgstr "Numero IVA britannico (invii UK sotto 135 £)"
+
+msgid "EORI number (optional)"
+msgstr "Numero EORI (facoltativo)"
+
+msgid "The request failed. Please try again."
+msgstr "La richiesta non è riuscita. Riprovi."
+
+msgid "Open Swiss Shipping Labels to choose a plan"
+msgstr "Apri Swiss Shipping Labels per scegliere un abbonamento"
+
+msgid "Connect your store"
+msgstr "Collega il Suo negozio"
+
+msgid "Choose"
+msgstr "Scegli"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Nothing found."
+msgstr "Nessun risultato."
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Order not found"
+msgstr "Ordine non trovato"
+
+msgid "The order is cancelled"
+msgstr "L'ordine è annullato"
+
+msgid "No shipping address"
+msgstr "Nessun indirizzo di spedizione completo"
+
+msgid "A label is already queued"
+msgstr "Un'etichetta è già in coda"
+
+msgid "Monthly label limit reached"
+msgstr "Limite mensile di etichette raggiunto"
+
+msgid "International parcels need a higher plan"
+msgstr "I pacchi internazionali richiedono un abbonamento superiore"
+
+msgid "No international delivery method is enabled"
+msgstr "Nessun metodo di spedizione internazionale è attivo"
+
+msgid "No delivery method for Switzerland is enabled"
+msgstr "Nessun metodo di spedizione per la Svizzera è attivo"
+
+msgid "Could not be queued. Try again."
+msgstr "Impossibile mettere in coda. Riprovi."
+
+msgid "The order has no label"
+msgstr "L'ordine non ha un'etichetta"
+
+msgid "Could not fulfill the order. Please try again."
+msgstr "Non è stato possibile evadere l'ordine. Riprovi."
+
+msgid "Loading"
+msgstr "Caricamento"
+
+msgid "Print"
+msgstr "Stampa"
+
+msgid "Open in new tab"
+msgstr "Apri in una nuova scheda"
+
+msgid "Share"
+msgstr "Condividi"
+
+msgid "Letter"
+msgstr "Lettera"
+
+msgid "Parcel"
+msgstr "Pacco"
+
+msgid "No notifications"
+msgstr "Nessuna notifica"
+
+msgid "Basic (proof of posting and delivery info)"
+msgstr "Base (prova di spedizione e info di consegna)"
+
+msgid "Full tracking (all status updates)"
+msgstr "Tracciamento completo (tutti gli stati)"
+
+msgid "No visible service for this destination. Show one in the app settings."
+msgstr "Nessun servizio visibile per questa destinazione. Ne mostri uno nelle impostazioni dell'app."
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "WebStamps are not set up yet. Add your WebStamp credentials in Swiss Shipping Labels first."
+msgstr "I WebStamp non sono ancora configurati. Aggiunga prima le credenziali WebStamp in Swiss Shipping Labels."
+
+msgid "Swiss Post labels are not set up yet. Finish the setup in Swiss Shipping Labels first."
+msgstr "Le etichette della Posta Svizzera non sono ancora configurate. Completi prima la configurazione in Swiss Shipping Labels."
+
+msgid "Letter product"
+msgstr "Prodotto lettera"
+
+msgid "Service Switzerland"
+msgstr "Servizio Svizzera"
+
+msgid "Service abroad"
+msgstr "Servizio estero"
+
+msgid "Notifications"
+msgstr "Notifiche"
+
+msgid "Your plan has no monthly limit."
+msgstr "Il Suo abbonamento non ha un limite mensile."
+
+#, php-format
+msgid "%1$d of %2$d labels left this month."
+msgstr "Ancora %1$d etichette su %2$d questo mese."
+
+msgid "Could not create the label. Please try again."
+msgstr "Non è stato possibile creare l'etichetta. Riprovi."
+
+msgid "Select at least one order first."
+msgstr "Selezioni prima almeno un ordine."
+
+#, php-format
+msgid "Only the first %d selected orders are used. Select the others afterwards."
+msgstr "Vengono usati solo i primi %d ordini selezionati. Selezioni gli altri in seguito."
+
+msgid "Create Swiss Post labels"
+msgstr "Crea etichette della Posta Svizzera"
+
+msgid "Done"
+msgstr "Fatto"
+
+msgid "Incomplete"
+msgstr "Incompleta"
+
+msgid "Edit"
+msgstr "Modifica"
+
+msgid "Summary"
+msgstr "Riepilogo"
+
+msgid "Orders"
+msgstr "Ordini"
+
+msgid "Switzerland and Liechtenstein"
+msgstr "Svizzera e Liechtenstein"
+
+msgid "Abroad"
+msgstr "Estero"
+
+msgid "Letters"
+msgstr "Lettere"
+
+msgid "Total cost"
+msgstr "Costo totale"
+
+msgid "Fulfilled"
+msgstr "Evaso"
+
+msgid "Already has a label. A new one is created as well."
+msgstr "Ha già un'etichetta. Ne viene creata anche una nuova."
+
+msgid "Open in app"
+msgstr "Apri nell'app"
+
+#, php-format
+msgid "Remove %s from this list"
+msgstr "Rimuovi %s da questo elenco"
+
+#, php-format
+msgid "Already fulfilled and skipped when fulfilling: %d"
+msgstr "Già evasi, ignorati durante l'evasione: %d"
+
+msgid "Creating letters is billed to your WebStamp account right away."
+msgstr "La creazione delle lettere viene addebitata subito sul Suo conto WebStamp."
+
+msgid "Create letters"
+msgstr "Crea lettere"
+
+msgid "Create labels"
+msgstr "Crea etichette"
+
+msgid "Create letters and fulfill"
+msgstr "Crea lettere ed evadi"
+
+msgid "Create labels and fulfill"
+msgstr "Crea etichette ed evadi"
+
+msgid "Created"
+msgstr "Creata"
+
+msgid "Failed"
+msgstr "Non riuscito"
+
+msgid "Skipped"
+msgstr "Saltato"
+
+msgid "In progress"
+msgstr "In corso"
+
+msgid "Waiting for Swiss Post"
+msgstr "In attesa della Posta"
+
+msgid "Some labels are still being created. They show up in the Swiss Post column. Do not create them twice."
+msgstr "Alcune etichette sono ancora in fase di creazione. Appariranno nella colonna «Posta Svizzera». Non le crei due volte."
+
+msgid "Fulfill"
+msgstr "Evadi"
+
+msgid "Fulfill all"
+msgstr "Evadi tutti"
+
+msgid "Fulfill orders"
+msgstr "Evadi ordini"
+
+msgid "Select label"
+msgstr "Seleziona etichetta"
+
+msgid "No tracking number"
+msgstr "Nessun numero di tracciamento"
+
+#, php-format
+msgid "%1$d of %2$d orders fulfilled. %3$d failed."
+msgstr "%1$d ordini su %2$d evasi. %3$d non riusciti."
+
+msgid "All orders are fulfilled."
+msgstr "Tutti gli ordini sono evasi."
+
+msgid "These orders are fulfilled with the tracking number of their label:"
+msgstr "Questi ordini vengono evasi con il numero di tracciamento della loro etichetta:"
+
+msgid "None of the selected orders has a label to fulfill it with."
+msgstr "Nessuno degli ordini selezionati ha un'etichetta con cui essere evaso."
+
+msgid "Swiss Post label"
+msgstr "Etichetta della Posta Svizzera"
+
+msgid "The label is still being created. Open this window again in a moment, and do not create it twice."
+msgstr "L'etichetta è ancora in fase di creazione. Riapra questa finestra tra poco e non la crei due volte."
+
+msgid "Recipient"
+msgstr "Destinatario"
+
+msgid "Open in Swiss Shipping Labels"
+msgstr "Apri in Swiss Shipping Labels"
+
+msgid "Existing labels"
+msgstr "Etichette esistenti"
+
+msgid "Used for fulfillment"
+msgstr "Ordine evaso"
+
+msgid "Ready"
+msgstr "Pronta"
+
+msgid "Fulfill order with this label"
+msgstr "Evadi l'ordine con questa etichetta"
+
+msgid "Create new label"
+msgstr "Crea nuova etichetta"
+
+msgid "This order is already fulfilled. You can only create another label."
+msgstr "Questo ordine è già evaso. Può solo creare un'altra etichetta."
+
+msgid "Create label only"
+msgstr "Crea solo l'etichetta"
+
+msgid "Create label and fulfill"
+msgstr "Crea etichetta ed evadi"
+
+#, php-format
+msgid "%d label created."
+msgid_plural "%d labels created."
+msgstr[0] "%d etichetta creata."
+msgstr[1] "%d etichette create."
+
+#, php-format
+msgid "%d label"
+msgid_plural "%d labels"
+msgstr[0] "%d etichetta"
+msgstr[1] "%d etichette"
+
+#, php-format
+msgid "%d order is skipped. It is fulfilled or cancelled, or has no unused label:"
+msgid_plural "%d orders are skipped. They are fulfilled or cancelled, or have no unused label:"
+msgstr[0] "%d ordine viene saltato. È evaso o annullato, oppure non ha un'etichetta inutilizzata:"
+msgstr[1] "%d ordini vengono saltati. Sono evasi o annullati, oppure non hanno un'etichetta inutilizzata:"
+
+msgid "Swiss Shipping Labels"
+msgstr "Swiss Shipping Labels"
+
+msgid "The address of your store changed. Swiss Shipping Labels still uses the old one."
+msgstr "L'indirizzo del Suo negozio è cambiato. Swiss Shipping Labels usa ancora quello vecchio."
+
+msgid "Check the address"
+msgstr "Verifica l'indirizzo"
+
+msgid "You do not have permission to view this page."
+msgstr "Lei non dispone dell'autorizzazione per visualizzare questa pagina."
+
+msgid "Create Swiss Post labels and WebStamps for your orders in the Swiss Shipping Labels app."
+msgstr "Crei etichette della Posta Svizzera e WebStamp per i Suoi ordini nell'app Swiss Shipping Labels."
+
+msgid "Open Swiss Shipping Labels"
+msgstr "Apri Swiss Shipping Labels"
+
+msgid "Reconnect"
+msgstr "Ricollega"
+
+msgid "Connect"
+msgstr "Collega"
+
+msgid "This site is installed in a subfolder or has no host name. Swiss Shipping Labels needs a store at the root of its own domain."
+msgstr "Questo sito è installato in una sottocartella o non ha un nome host. Swiss Shipping Labels richiede un negozio nella radice di un proprio dominio."
+
+#, php-format
+msgid "Your store address %s does not use HTTPS. Swiss Shipping Labels can only connect a store that runs on HTTPS with a valid SSL certificate. Install a certificate, then change the address to https:// under Settings > General."
+msgstr "L'indirizzo del Suo negozio %s non usa HTTPS. Swiss Shipping Labels può collegare solo un negozio che funziona in HTTPS con un certificato SSL valido. Installi un certificato, poi cambi l'indirizzo in https:// in Impostazioni > Generali."
+
+#, php-format
+msgid "Your store address %s is not a public domain. Swiss Shipping Labels connects to your store over the internet, so it needs a public domain name with HTTPS and no port. Local addresses such as localhost, IP addresses and .local domains cannot be connected."
+msgstr "L'indirizzo del Suo negozio %s non è un dominio pubblico. Swiss Shipping Labels si collega al Suo negozio tramite Internet, quindi serve un nome di dominio pubblico con HTTPS e senza porta. Indirizzi locali come localhost, indirizzi IP e domini .local non possono essere collegati."
+
+msgid "Your store uses the permalink setting \"Plain\". WooCommerce cannot show its approve page or answer Swiss Shipping Labels with it. Open Settings > Permalinks, choose another structure, for example \"Post name\", save, then come back and click Connect."
+msgstr "Il Suo negozio usa l'impostazione dei permalink «Semplice». In questo modo WooCommerce non può mostrare la pagina di approvazione né rispondere a Swiss Shipping Labels. Apra Impostazioni > Permalink, scelga un'altra struttura, per esempio «Nome articolo», salvi, poi torni qui e clicchi su Collega."
+
+msgid "Open permalink settings"
+msgstr "Apri le impostazioni dei permalink"
+
+#, php-format
+msgid "The SSL certificate of %s is not valid. It may be expired, self-signed or issued for another domain. Install a valid certificate, for example a free one from Let's Encrypt, then click Connect again."
+msgstr "Il certificato SSL di %s non è valido. Potrebbe essere scaduto, autofirmato o emesso per un altro dominio. Installi un certificato valido, per esempio uno gratuito di Let's Encrypt, poi faccia di nuovo clic su «Collega»."
+
+#, php-format
+msgid "Swiss Shipping Labels could not reach %s from the internet. Check that the domain points to this server, that HTTPS is running and that no firewall blocks access from the internet, then click Connect again."
+msgstr "Swiss Shipping Labels non è riuscito a raggiungere %s da Internet. Verifichi che il dominio punti a questo server, che HTTPS sia attivo e che nessun firewall blocchi l'accesso da Internet, poi faccia di nuovo clic su «Collega»."
+
+msgid "Your store is connected."
+msgstr "Il Suo negozio è collegato."
+
+msgid "The connection was not approved. Click Connect to try again."
+msgstr "Il collegamento non è stato approvato. Faccia clic su «Collega» per riprovare."
+
+msgid "Connecting failed. Click Reconnect to try again."
+msgstr "Il collegamento non è riuscito. Faccia clic su «Ricollega» per riprovare."
+
+msgid "The app could not be opened. Click Reconnect if this keeps happening."
+msgstr "Non è stato possibile aprire l'app. Faccia clic su «Ricollega» se il problema persiste."
+
+msgid "Swiss Shipping Labels now uses the new address."
+msgstr "Swiss Shipping Labels ora usa il nuovo indirizzo."
+
+msgid "The new address could not be saved. Please try again, or click Reconnect."
+msgstr "Il nuovo indirizzo non è stato salvato. Riprovi o clicchi su Ricollega."
+
+msgid "Your data is being deleted and the store is disconnected."
+msgstr "I Suoi dati vengono eliminati e il negozio viene scollegato."
+
+msgid "Your data could not be deleted. Please try again."
+msgstr "Non è stato possibile eliminare i Suoi dati. Riprovi."
+
+msgid "Did your store move?"
+msgstr "Il Suo negozio si è trasferito?"
+
+#, php-format
+msgid "This store was connected on %1$s and now runs on %2$s. If it moved for good, confirm the new address, so your orders keep syncing."
+msgstr "Questo negozio è stato collegato su %1$s e ora funziona su %2$s. Se si è trasferito definitivamente, confermi il nuovo indirizzo, così i Suoi ordini restano sincronizzati."
+
+msgid "If this is a copy for testing (staging), do not confirm: Swiss Shipping Labels would read the orders of the copy instead of your live store."
+msgstr "Se questa è una copia di prova (staging), non confermi: Swiss Shipping Labels leggerebbe gli ordini della copia invece di quelli del Suo negozio online."
+
+msgid "Move to this address"
+msgstr "Passa a questo indirizzo"
+
+msgid "Delete my data"
+msgstr "Elimina i miei dati"
+
+msgid "Your labels and settings are deleted 30 days after you uninstall the plugin, or right away with Delete my data now. A customer record is kept."
+msgstr "Le Sue etichette e impostazioni vengono eliminate 30 giorni dopo la disinstallazione del plugin, oppure subito con «Elimina i miei dati ora». Viene conservato un record cliente."
+
+msgid "Delete all labels, settings and connection data of this store now? This cannot be undone."
+msgstr "Eliminare ora tutte le etichette, le impostazioni e i dati di connessione di questo negozio? L'operazione non può essere annullata."
+
+msgid "Yes, delete my data now"
+msgstr "Sì, elimina ora i miei dati"
+
+msgid "Cancel"
+msgstr "Annulla"
+
+msgid "Delete my data now"
+msgstr "Elimina i miei dati ora"
+
+msgid "Reconnect this store?"
+msgstr "Ricollegare questo negozio?"
+
+msgid "WooCommerce asks you to approve the access again. Swiss Shipping Labels then gets new access keys for this store. Your shop, labels, settings and plan stay as they are."
+msgstr "WooCommerce Le chiede di approvare di nuovo l'accesso. Swiss Shipping Labels riceve poi nuove chiavi di accesso per questo negozio. Il Suo negozio, le etichette, le impostazioni e l'abbonamento restano invariati."
+
+msgid "Only reconnect when something is wrong: the app cannot be opened, the status shows an API error, orders or tracking numbers no longer sync, or you changed the address of your store."
+msgstr "Ricolleghi solo se qualcosa non funziona: l'app non si apre, lo stato mostra un errore API, gli ordini o i numeri di tracciamento non si sincronizzano più, oppure ha cambiato l'indirizzo del Suo negozio."
+
+msgid "Yes, reconnect"
+msgstr "Sì, ricollega"
+
+msgid "Store URL"
+msgstr "URL del negozio"
+
+msgid "PHP"
+msgstr "PHP"
+
+msgid "WordPress"
+msgstr "WordPress"
+
+msgid "WooCommerce"
+msgstr "WooCommerce"
+
+msgid "Edition"
+msgstr "Edizione"
+
+msgid "Plugin version"
+msgstr "Versione del plugin"
+
+msgid "API endpoint"
+msgstr "Endpoint API"
+
+msgid "Last API error"
+msgstr "Ultimo errore API"
+
+msgid "None"
+msgstr "Nessuno"
+
+msgid "Help"
+msgstr "Aiuto"
+
+msgid "Status"
+msgstr "Stato"
+
+msgid "Connected"
+msgstr "Collegato"
+
+msgid "Not connected"
+msgstr "Non collegato"
+
+msgid "Setup guide"
+msgstr "Guida all'installazione"
+
+msgid "Support"
+msgstr "Assistenza"
+
+msgid "You do not have permission to do this."
+msgstr "Lei non dispone dell'autorizzazione per eseguire questa azione."
+
+msgid "The connection request expired. Please connect again."
+msgstr "La richiesta di collegamento è scaduta. La preghiamo di collegare nuovamente."
+
+msgid "The service did not return a connector secret."
+msgstr "Il servizio non ha restituito alcun segreto di connessione."
+
+msgid "The service did not return a sign-in code."
+msgstr "Il servizio non ha restituito alcun codice di accesso."
+
+msgid "The store is not connected."
+msgstr "Il negozio non è collegato."
+
+msgid "The service refused the request. If this keeps happening, click Reconnect."
+msgstr "Il servizio ha rifiutato la richiesta. Se il problema persiste, clicchi su «Ricollega»."
+
+#, php-format
+msgid "The service answered HTTP %1$d%2$s"
+msgstr "Il servizio ha risposto con HTTP %1$d%2$s"
+
+msgid "The service sent an unreadable answer."
+msgstr "Il servizio ha inviato una risposta illeggibile."
+
+msgid "Swiss Post"
+msgstr "Posta Svizzera"
+
+msgid "No Swiss Post label yet"
+msgstr "Nessuna etichetta della Posta Svizzera finora"
+
+msgid "Queued"
+msgstr "In coda"
+
+msgid "Label created"
+msgstr "Etichetta creata"
+
+msgid "Open label"
+msgstr "Apri etichetta"
+
+#, php-format
+msgid "Track parcel %s (opens in a new tab)"
+msgstr "Traccia il pacco %s (si apre in una nuova scheda)"
+
+msgid "Create Swiss Post label"
+msgstr "Crea etichetta della Posta Svizzera"
+
+msgid "Fulfill with Swiss Post tracking"
+msgstr "Evadere con il tracciamento della Posta Svizzera"
+
+msgid "The orders could not be fulfilled."
+msgstr "Non è stato possibile evadere gli ordini."
+
+msgid "Swiss Shipping Labels could not be opened."
+msgstr "Non è stato possibile aprire Swiss Shipping Labels."
+
+msgid "Swiss Post tracking"
+msgstr "Tracciamento della Posta Svizzera"
+
+msgid "Open label (print, download)"
+msgstr "Apri etichetta (stampa, scarica)"
+
+msgid "Track parcel"
+msgstr "Traccia il pacco"
+
+msgid "No tracking number yet."
+msgstr "Nessun numero di tracciamento al momento."
+
+msgid "Create label"
+msgstr "Crea etichetta"
+
+msgid "Open this order in Swiss Shipping Labels"
+msgstr "Apri questo ordine in Swiss Shipping Labels"
+
+#, php-format
+msgid "%d order fulfilled with Swiss Post tracking."
+msgid_plural "%d orders fulfilled with Swiss Post tracking."
+msgstr[0] "%d ordine evaso con il tracciamento della Posta Svizzera."
+msgstr[1] "%d ordini evasi con il tracciamento della Posta Svizzera."
+
+#, php-format
+msgid "%d order skipped: it has no Swiss Post label yet or could not be updated."
+msgid_plural "%d orders skipped: they have no Swiss Post label yet or could not be updated."
+msgstr[0] "%d ordine saltato: non ha ancora un'etichetta della Posta Svizzera o non è stato possibile aggiornarlo."
+msgstr[1] "%d ordini saltati: non hanno ancora un'etichetta della Posta Svizzera o non è stato possibile aggiornarli."
+
+msgid "When you create shipping labels, this store sends order details (order number, shipping address, email address, phone number and the parcel contents) to Swiss Shipping Labels (https://swiss-shipping-labels.ch), operated by Nextenic GmbH, which creates the labels with Swiss Post. See https://swiss-shipping-labels.ch/privacy and https://swiss-shipping-labels.ch/terms."
+msgstr "Quando crea etichette di spedizione, questo negozio invia i dettagli dell'ordine (numero d'ordine, indirizzo di spedizione, indirizzo e-mail, numero di telefono e contenuto del pacco) a Swiss Shipping Labels (https://swiss-shipping-labels.ch), gestito da Nextenic GmbH, che crea le etichette presso la Posta Svizzera. Vedere https://swiss-shipping-labels.ch/privacy e https://swiss-shipping-labels.ch/terms."
+
+msgid "The Swiss Shipping Labels service could not be reached. Its data for these orders was not exported."
+msgstr "Il servizio Swiss Shipping Labels non è raggiungibile. I suoi dati per questi ordini non sono stati esportati."
+
+msgid "The Swiss Shipping Labels service could not be reached. Its label data for these orders was not erased."
+msgstr "Il servizio Swiss Shipping Labels non è raggiungibile. I suoi dati delle etichette per questi ordini non sono stati cancellati."
+
+msgid "Connect Swiss Shipping Labels to create Swiss Post labels."
+msgstr "Colleghi Swiss Shipping Labels per creare etichette della Posta Svizzera."
+
+msgid "Connect Swiss Shipping Labels"
+msgstr "Collega Swiss Shipping Labels"
+
+msgid "Create Swiss Post labels and WebStamps for your orders."
+msgstr "Crei etichette della Posta Svizzera e WebStamp per i Suoi ordini."
+
+msgid "2 minutes"
+msgstr "2 minuti"
+
+msgid "Swiss Shipping Labels is active twice, for example the release and a dev build. Only the first one runs. Deactivate the other one."
+msgstr "Swiss Shipping Labels è attivo due volte, ad esempio la versione normale e una di prova. Funziona solo la prima. Disattivi l'altra."

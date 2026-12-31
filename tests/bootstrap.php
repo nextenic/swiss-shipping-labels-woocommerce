@@ -90,6 +90,7 @@ namespace {
 	define( 'MINUTE_IN_SECONDS', 60 );
 	define( 'HOUR_IN_SECONDS', 3600 );
 	define( 'WC_VERSION', '11.4.0' );
+	define( 'WP_LANG_DIR', sys_get_temp_dir() . '/swisslabels-lang-' . getmypid() );
 
 	/** WP_Post stub. */
 	class WP_Post { // phpcs:ignore

@@ -50,7 +50,6 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$this->assertNotFalse( has_filter( 'woocommerce_order_actions', array( $this->actions, 'add_order_action' ) ) );
 		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_fulfill', array( $this->actions, 'handle_fulfill_order_action' ) ) );
 		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_create_label', array( $this->actions, 'handle_order_action' ) ) );
-		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_create_webstamp', array( $this->actions, 'handle_order_action' ) ) );
 		$this->assertNotFalse( has_action( 'woocommerce_order_action_swisslabels_open_order', array( $this->actions, 'handle_order_action' ) ) );
 		$this->assertNotFalse( has_action( 'add_meta_boxes', array( $this->actions, 'add_meta_box' ) ) );
 		$this->assertNotFalse( has_action( 'admin_notices', array( $this->actions, 'bulk_notice' ) ) );
@@ -65,8 +64,7 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 		$this->assertSame(
 			array(
 				'trash'                     => 'Move to Trash',
-				'swisslabels_parcel_labels' => 'Create Swiss Post parcel labels',
-				'swisslabels_webstamps'     => 'Create WebStamps',
+				'swisslabels_create_label'  => 'Create Swiss Post labels',
 				'swisslabels_fulfill'       => 'Fulfill with Swiss Post tracking',
 				'swisslabels_create_labels' => 'Open in Swiss Shipping Labels',
 			),
@@ -416,16 +414,35 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * The two dialog actions open the app when the script did not take over.
+	 * The create action opens the app when the script did not take over.
 	 *
 	 * @return void
 	 */
-	public function test_dialog_bulk_actions_fall_back_to_the_app() {
+	public function test_create_bulk_action_falls_back_to_the_app() {
 		$this->connect();
-		foreach ( array( 'swisslabels_parcel_labels', 'swisslabels_webstamps' ) as $action ) {
-			$this->respond( 200, array( 'code' => 'c1' ) );
-			$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=3', $this->actions->handle_bulk_action( 'https://x/list', $action, array( 3 ) ) );
-		}
+		$this->respond( 200, array( 'code' => 'c1' ) );
+		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/?woo_code=c1&orders=3', $this->actions->handle_bulk_action( 'https://x/list', 'swisslabels_create_label', array( 3 ) ) );
+	}
+
+	/**
+	 * "Create label" is the main button of a box without a label page, a normal one next to "Open label", and only for users who can use it.
+	 *
+	 * @return void
+	 */
+	public function test_create_label_button_in_the_box() {
+		$box = fn( $tracking ) => $this->capture( fn() => $this->actions->render_box( $this->order( $tracking ) ) );
+		$this->assertStringContainsString( '<p class="hide-if-no-js"><button type="button" class="swisslabels-box-link swisslabels-box-link--primary" data-swisslabels-order="55">Create label</button></p>', $box( '' ) );
+		$this->assertStringContainsString(
+			'<button type="button" class="swisslabels-box-link" data-swisslabels-order="55">',
+			$box(
+				array(
+					'number'   => '1',
+					'labelUrl' => 'https://swiss-shipping-labels.ch/label?token=a',
+				)
+			)
+		);
+		$this->can = false;
+		$this->assertStringNotContainsString( '<button', $box( '' ) );
 	}
 
 	/**
@@ -436,10 +453,9 @@ class OrderActionsTest extends Swisslabels_WP_Test_Case {
 	public function test_add_order_action() {
 		$this->assertSame(
 			array(
-				'swisslabels_create_label'    => 'Create Swiss Post label',
-				'swisslabels_create_webstamp' => 'Create WebStamp',
-				'swisslabels_fulfill'         => 'Fulfill with Swiss Post tracking',
-				'swisslabels_open_order'      => 'Open in Swiss Shipping Labels',
+				'swisslabels_create_label' => 'Create Swiss Post label',
+				'swisslabels_fulfill'      => 'Fulfill with Swiss Post tracking',
+				'swisslabels_open_order'   => 'Open in Swiss Shipping Labels',
 			),
 			$this->actions->add_order_action( array() )
 		);

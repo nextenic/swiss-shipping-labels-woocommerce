@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.4
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,10 +24,13 @@ What the plugin does:
 * Adds its own Swiss Shipping Labels menu (also linked under WooCommerce) with a Connect button and a status section (PHP, WordPress and WooCommerce versions, connection state, last error).
 * Connects the store through WooCommerce's own authorization screen (REST API keys that you approve).
 * Opens the Swiss Shipping Labels app in a new tab with one click, signed in for 60 seconds with a one-time code.
-* Adds the bulk actions "Create Swiss Post parcel labels" and "Create WebStamps" to the orders list. They open a dialog where you pick the delivery method and queue the labels without leaving WordPress. The bulk action "Open in Swiss Shipping Labels" opens the app for anything more complex.
-* Adds "Fulfill with Swiss Post tracking" as a bulk action and an order action: the order is completed with the tracking number of its Swiss Post label, with a customer note and the Shipment Tracking entry.
+* Adds the bulk action "Create Swiss Post labels" to the orders list. It opens a window where you choose parcel or letter, the delivery method for Switzerland and abroad, the notifications or the WebStamp product, and see a summary with the cost of letters. Orders abroad get their customs declaration there, filled in from your products. You can also create the labels and fulfill the orders in one step.
+* Shows the result per order in the same window: print, open or share each label, and fulfill one or all orders.
+* Adds "Fulfill with Swiss Post tracking" as a bulk action and an order action: the order is completed with the tracking number of its Swiss Post label, with a customer note and the Shipment Tracking entry. In the bulk window you choose the label when an order has more than one, and see which orders are skipped.
 * Adds a Swiss Post column to the orders list: Queued, Label created with the tracking number and an "Open label" button, or Failed with the reason.
-* Adds the order actions "Create Swiss Post label" and "Create WebStamp", which open the same dialog for one order, and "Open in Swiss Shipping Labels". The order screen gets a box with the tracking number, an "Open label" button and a tracking link.
+* Adds a box to the order screen with the tracking number, an "Open label" button, a tracking link and "Create label". "Create label" and the order action "Create Swiss Post label" open the window of this order: its address, its labels and everything needed for a new one.
+* "Open in Swiss Shipping Labels" opens the selected orders or this order in the app.
+* Speaks German, French, Italian and English.
 * "Open label" opens the label page in a new tab, with Print, Download, Copy and Share.
 * Adds a "Delete my data now" button to its page.
 * Supports High-Performance Order Storage (HPOS) and the block cart and checkout.
@@ -41,10 +44,12 @@ Every call the plugin or your store makes to the service, and the data it sends:
 
 * Connect (you click Connect and approve the WooCommerce authorization screen): WooCommerce itself sends a request to https://woo.app.swiss-shipping-labels.ch/api/woo/connect (the wc-auth callback). It carries your store's domain name, the WooCommerce REST API consumer key and secret that you approved, and the key permissions. The service uses this key to read orders and products and to write order notes, order status and tracking.
 * Claim (right after you approve): the plugin sends your store's domain name, a random one-time claim key and the edition name to https://woo.app.swiss-shipping-labels.ch/api/woo/connect/claim and receives a connector secret, which is stored in your database. The service uses the secret to verify later requests from this plugin.
-* Fulfill (you choose Fulfill with Swiss Post tracking): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/fulfill with the ids of the selected orders. The service then completes those orders in your store through the WooCommerce REST API.
+* Fulfill (you choose Fulfill with Swiss Post tracking, or Fulfill in one of the windows): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/fulfill with the ids of the orders and of the labels you chose. The service then completes those orders in your store through the WooCommerce REST API.
 * Session code (you click Open Swiss Shipping Labels, use the bulk action or the order action): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/session. It carries your store's domain name and a signature, and no order data. The answer is a one-time sign-in code that is valid for 60 seconds.
 * Open app link (your browser): the plugin sends your browser to https://woo.app.swiss-shipping-labels.ch with the one-time code in the woo_code address parameter and, when you started from an order or the bulk action, the ids of the selected orders. The plugin itself makes no request here; your browser opens the page in a new tab.
-* Create labels dialog (you open the dialog from the orders list or an order): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/shipping-options that carries no order data and returns the delivery methods you made visible, your label defaults and your remaining labels this month. When you click Create labels, a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/labels carries the ids of the selected orders, the kind (parcel or letter) and the delivery method you chose. The service reads those orders from your store and queues the labels.
+* Label windows (you open one from the orders list or an order): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/shipping-options that carries no order data and returns the delivery methods you made visible, your label defaults and your remaining labels this month, and a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/orders with the ids of the selected orders. The service reads those orders from your store and returns what the window shows: recipient, contents and existing labels.
+* Create labels (you click a create button in a window): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/labels with the ids of the orders, the kind (parcel or letter), the delivery method or WebStamp product, the notifications, whether to fulfill the orders, and for parcels abroad the customs declaration you see in the window (description, quantity, value, weight, tariff code and origin of each item, reason, currency, and your IOSS, UK VAT and EORI numbers). The service reads the orders from your store and queues the labels.
+* Label status (after you create labels, while the window is open): signed requests to https://woo.app.swiss-shipping-labels.ch/api/woo/orders/labels with the ids of those orders, every few seconds for at most about a minute, until the labels are there.
 * Uninstall (you delete the plugin): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/uninstall with your store's domain name. The service disconnects the store and cancels the subscription of a paid plan. The store's labels and settings are deleted 30 days after the uninstall; a customer record is kept. Deactivating the plugin sends nothing.
 * Delete my data now (you confirm the button on the plugin page): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/delete-now. The service deletes the store's labels and settings right away; a customer record is kept. The plugin then removes its own options.
 * Privacy export and erase (you use Tools > Export Personal Data or Erase Personal Data in WordPress): signed requests to https://woo.app.swiss-shipping-labels.ch/api/woo/privacy/export and /api/woo/privacy/erase with the ids of the orders that belong to the customer's email address.
@@ -85,15 +90,16 @@ Full guide with screenshots: https://swiss-shipping-labels.ch/docs/woocommerce
 
 For everyday work you do not need to leave WordPress.
 
-1. Orders list: select one or more orders and choose "Create Swiss Post parcel labels" or "Create WebStamps" in Bulk actions.
-2. A dialog opens. Choose the delivery method, for orders abroad also the international one, and the notifications. Click Create labels.
-3. The Swiss Post column shows Queued, then Label created with the tracking number. The tracking number is added to the order and the order is marked as shipped.
+1. Orders list: select one or more orders and choose "Create Swiss Post labels" in Bulk actions.
+2. A window opens. Choose Parcel or Letter, the delivery method and the notifications, or the WebStamp product. For orders abroad, check the customs declaration. Click "Create labels", or "Create labels and fulfill" to complete the orders too.
+3. The window shows the result per order. Print, open or share each label there, or fulfill the orders. You can close the window at any time; the Swiss Post column shows Queued, then Label created with the tracking number.
 4. Click "Open label" in the Swiss Post column to open the label in a new tab. Print it, download it, copy it or share it from there.
-5. Order screen: the order actions "Create Swiss Post label" and "Create WebStamp" open the same dialog for this order. The Swiss Shipping Labels box shows the tracking number, "Open label" and the tracking link.
+5. Order screen: click "Create label" in the Swiss Post tracking box, or choose the order action "Create Swiss Post label". The window shows the address and the labels of this order, and creates a new one.
+6. To complete orders later, choose "Fulfill with Swiss Post tracking" in Bulk actions or in the order actions.
 
 = Work in the app =
 
-Use the app for everything else: international parcels with customs forms, address checks, changing a label's details, deleting a label, statistics and your settings.
+Use the app for everything else: address checks, changing a label's details, deleting a label, statistics and your settings.
 
 1. Click Open Swiss Shipping Labels on the plugin page, or choose "Open in Swiss Shipping Labels" as a bulk action or an order action. The app opens with the selected orders already chosen.
 2. Select orders and create labels or WebStamps there. On the label you can print, download, copy the link or share it, on a computer and on a phone.
@@ -125,7 +131,15 @@ Yes. The plugin declares compatibility with High-Performance Order Storage and t
 
 = Can I ship outside Switzerland? =
 
-Yes. International parcels are supported, with CN22 and CN23 customs forms created in the app.
+Yes. International parcels are supported with their customs forms. You check the customs declaration in the label window or in the app.
+
+= Which languages does the plugin have? =
+
+German, French, Italian and English. It follows the language of your WordPress user.
+
+= Do WebStamps cost extra? =
+
+Yes. Swiss Post bills them to your WebStamp account as soon as they are created. The window shows the total before you create them.
 
 = Which label formats are available? =
 
@@ -137,7 +151,7 @@ No. The store must be on HTTPS at the root of its own domain or subdomain.
 
 = Which WordPress and WooCommerce versions work? =
 
-WordPress 5.0 and newer with WooCommerce 3.5 and newer, on PHP 7.4 or newer. On WordPress 5.0 and 5.1 the label actions open the app with your orders instead of the dialog, because these versions lack what the dialog needs.
+WordPress 5.0 and newer with WooCommerce 3.5 and newer, on PHP 7.4 or newer.
 
 We recommend the latest versions of WordPress, WooCommerce and PHP. Older versions work with the plugin, but they may no longer get security fixes, which puts your store and your customers' data at risk.
 
@@ -187,11 +201,19 @@ A security plugin or your host may block the WooCommerce REST API (/wp-json/wc/)
 
 1. The Swiss Shipping Labels page under WooCommerce, with the Connect button and the status section.
 2. The setup notice on the Plugins screen until the store is connected.
-3. The orders list with the bulk actions, the create labels dialog and the Swiss Post column.
-4. The order screen with the "Create Swiss Post label" order action and the "Swiss Post tracking" box.
+3. The orders list with the bulk actions, the create labels window and the Swiss Post column.
+4. The order screen with the "Swiss Post tracking" box and the window of one order.
 5. The Swiss Shipping Labels app with the selected orders, ready to create labels.
 
 == Changelog ==
+
+= 1.1.0 =
+* One bulk action for parcels and letters: "Create Swiss Post labels". Its window has all options, a summary, the customs declaration for orders abroad and "Create labels and fulfill".
+* The window shows the result per order, with print, open, share and fulfill.
+* The fulfill window lets you choose the label, and shows skipped orders and errors.
+* The order screen has a "Create label" button that opens a window with the address, the labels and everything for a new label.
+* The plugin comes in German, French, Italian and English.
+* The windows also work on WordPress 5.0 and 5.1.
 
 = 1.0.4 =
 * Added the plugin icon on WordPress.org.

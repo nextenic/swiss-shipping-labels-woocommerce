@@ -1,6 +1,6 @@
 <?php
 /**
- * The dialog that creates labels and WebStamps from the orders list (plan 5.10b), and its admin-ajax endpoints.
+ * The windows that create labels and fulfill orders on the order screens, and their admin-ajax endpoints.
  *
  * @package Swiss_Shipping_Labels
  */
@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Loads assets/dialog.js on the order screens. The script talks to two admin-ajax actions (nonce and
+ * Loads assets/dialog.js on the order screens. The script talks to the admin-ajax actions below (nonce and
  * manage_woocommerce); this class makes the signed calls to the service on the server.
  */
 class Swisslabels_Labels_Dialog {
@@ -17,8 +17,8 @@ class Swisslabels_Labels_Dialog {
 	const HANDLE     = 'swisslabels-dialog';
 	const SCREENS    = array( 'woocommerce_page_wc-orders', 'edit-shop_order', 'shop_order' );
 	const MAX_ORDERS = 100;
-	// A queued order older than this lost its message and may be sent again, as in the service.
-	const QUEUED_RETRY_SECONDS = 3600;
+	// Languages of the label page, which the print and share buttons open.
+	const LABEL_PAGE_LANGUAGES = array( 'de', 'en', 'fr', 'it' );
 
 	/**
 	 * Connector.
@@ -44,11 +44,14 @@ class Swisslabels_Labels_Dialog {
 	public function register() {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_action( 'wp_ajax_swisslabels_shipping_options', array( $this, 'ajax_options' ) );
+		add_action( 'wp_ajax_swisslabels_orders', array( $this, 'ajax_orders' ) );
+		add_action( 'wp_ajax_swisslabels_order_labels', array( $this, 'ajax_labels' ) );
 		add_action( 'wp_ajax_swisslabels_create_labels', array( $this, 'ajax_create' ) );
+		add_action( 'wp_ajax_swisslabels_fulfill_orders', array( $this, 'ajax_fulfill' ) );
 	}
 
 	/**
-	 * Loads the dialog script (wp.element, no build step).
+	 * Loads the scripts of the windows (wp.element, no build step).
 	 *
 	 * @return void
 	 */
@@ -57,9 +60,15 @@ class Swisslabels_Labels_Dialog {
 		if ( ! $screen || ! in_array( $screen->id, self::SCREENS, true ) || ! current_user_can( Swisslabels_Admin_Page::CAP ) ) {
 			return;
 		}
-		wp_enqueue_script( self::HANDLE, Swisslabels_Assets::url( 'dialog.js' ), array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), Swisslabels_Assets::VERSION, true );
-		wp_set_script_translations( self::HANDLE, 'swiss-shipping-labels' );
-		$config = array(
+		$needs = array( 'wp-element', 'wp-api-fetch', 'wp-i18n' );
+		wp_enqueue_script( self::HANDLE . '-ui', Swisslabels_Assets::url( 'dialog-ui.js' ), $needs, Swisslabels_Assets::VERSION, true );
+		wp_enqueue_script( self::HANDLE . '-customs', Swisslabels_Assets::url( 'dialog-customs.js' ), $needs, Swisslabels_Assets::VERSION, true );
+		wp_enqueue_script( self::HANDLE, Swisslabels_Assets::url( 'dialog.js' ), array_merge( $needs, array( self::HANDLE . '-ui', self::HANDLE . '-customs' ) ), Swisslabels_Assets::VERSION, true );
+		foreach ( array( '-ui', '-customs', '' ) as $part ) {
+			wp_set_script_translations( self::HANDLE . $part, 'swiss-shipping-labels' );
+		}
+		$language = substr( determine_locale(), 0, 2 );
+		$config   = array(
 			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
 			'nonce'     => wp_create_nonce( self::NONCE ),
 			'icon'      => Swisslabels_Assets::url( 'icon-64.png' ),
@@ -67,29 +76,39 @@ class Swisslabels_Labels_Dialog {
 			'appUrl'    => admin_url( 'admin-post.php?action=swisslabels_open_app&_wpnonce=' . wp_create_nonce( 'swisslabels_open_app' ) ),
 			'pageUrl'   => admin_url( 'admin.php?page=' . Swisslabels_Admin_Page::SLUG ),
 			'maxOrders' => self::MAX_ORDERS,
+			'lang'      => in_array( $language, self::LABEL_PAGE_LANGUAGES, true ) ? $language : 'en',
 		);
 		wp_add_inline_script( self::HANDLE, 'window.swisslabelsDialogConfig = ' . wp_json_encode( $config ) . ';', 'before' );
 	}
 
 	/**
-	 * Admin-ajax: what the dialog shows, from the service, plus the selected orders that cannot get a label.
+	 * Admin-ajax: services, products and defaults of the shop.
 	 *
 	 * @return void
 	 */
 	public function ajax_options() {
 		$this->guard();
-		$kind = $this->kind();
-		$data = $this->connector->signed_request( 'GET', '/api/woo/shipping-options' );
-		if ( null === $data ) {
-			$this->fail();
-		}
-		wp_send_json_success(
-			array(
-				'options'  => $data,
-				'blocked'  => $this->blocked( $this->order_ids(), $kind, isset( $data['parcel'] ) && is_array( $data['parcel'] ) ? $data['parcel'] : array() ),
-				'existing' => $this->existing( $this->order_ids(), $kind ),
-			)
-		);
+		$this->answer( $this->connector->signed_request( 'GET', '/api/woo/shipping-options' ) );
+	}
+
+	/**
+	 * Admin-ajax: the selected orders with recipient, contents and labels.
+	 *
+	 * @return void
+	 */
+	public function ajax_orders() {
+		$this->guard();
+		$this->answer( $this->connector->signed_request( 'POST', '/api/woo/orders', array( 'orderIds' => $this->order_ids() ) ) );
+	}
+
+	/**
+	 * Admin-ajax: only the labels of the orders, asked again while new ones are being created.
+	 *
+	 * @return void
+	 */
+	public function ajax_labels() {
+		$this->guard();
+		$this->answer( $this->connector->signed_request( 'POST', '/api/woo/orders/labels', array( 'orderIds' => $this->order_ids() ) ) );
 	}
 
 	/**
@@ -99,23 +118,44 @@ class Swisslabels_Labels_Dialog {
 	 */
 	public function ajax_create() {
 		$this->guard();
-		$kind = $this->kind();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked in guard().
+		$kind = ( isset( $_POST['kind'] ) && 'letter' === $_POST['kind'] ) ? 'letter' : 'parcel';
 		$body = array(
 			'orderIds' => $this->order_ids(),
 			'kind'     => $kind,
+			'fulfill'  => isset( $_POST['fulfill'] ) && '1' === $_POST['fulfill'],
 		);
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked in guard().
-		foreach ( 'letter' === $kind ? array( 'product', 'format' ) : array( 'service', 'internationalService', 'notification' ) as $field ) {
+		foreach ( 'letter' === $kind ? array( 'product' ) : array( 'service', 'internationalService', 'notification' ) as $field ) {
 			if ( isset( $_POST[ $field ] ) && '' !== $_POST[ $field ] ) {
 				$body[ $field ] = sanitize_text_field( wp_unslash( $_POST[ $field ] ) );
 			}
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
-		$data = $this->connector->signed_request( 'POST', '/api/woo/labels', $body );
-		if ( null === $data ) {
-			$this->fail();
+		$declarations = array_map( array( $this, 'declaration' ), array_filter( $this->by_order( 'declarations' ), 'is_array' ) );
+		if ( 'parcel' === $kind && $declarations ) {
+			$body['declarations'] = (object) $declarations;
 		}
-		wp_send_json_success( $data );
+		$this->answer( $this->connector->signed_request( 'POST', '/api/woo/labels', $body ) );
+	}
+
+	/**
+	 * Admin-ajax: completes the orders with the chosen labels.
+	 *
+	 * @return void
+	 */
+	public function ajax_fulfill() {
+		$this->guard();
+		$labels = array_map( 'sanitize_text_field', array_filter( $this->by_order( 'labels' ), 'is_string' ) );
+		$this->answer(
+			$this->connector->signed_request(
+				'POST',
+				'/api/woo/fulfill',
+				array(
+					'orderIds' => $this->order_ids(),
+					'labels'   => (object) $labels,
+				)
+			)
+		);
 	}
 
 	/**
@@ -131,12 +171,16 @@ class Swisslabels_Labels_Dialog {
 	}
 
 	/**
-	 * The requested kind, parcel unless letter.
+	 * Ends the request with the service's answer, or with its refusal.
 	 *
-	 * @return string parcel or letter.
+	 * @param array|null $data Answer of the service, null when it refused.
+	 * @return void
 	 */
-	private function kind() {
-		return ( isset( $_POST['kind'] ) && 'letter' === $_POST['kind'] ) ? 'letter' : 'parcel'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is checked in guard().
+	private function answer( $data ) {
+		if ( null === $data ) {
+			$this->fail();
+		}
+		wp_send_json_success( $data );
 	}
 
 	/**
@@ -147,6 +191,54 @@ class Swisslabels_Labels_Dialog {
 	private function order_ids() {
 		$raw = isset( $_POST['orderIds'] ) && is_array( $_POST['orderIds'] ) ? wp_unslash( $_POST['orderIds'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the nonce is checked in guard(); every value goes through absint().
 		return array_slice( array_values( array_unique( array_filter( array_map( 'absint', $raw ) ) ) ), 0, self::MAX_ORDERS );
+	}
+
+	/**
+	 * A JSON field with one entry per order, only for the selected orders. The caller cleans the entries.
+	 *
+	 * @param string $field Field name.
+	 * @return array<int,mixed> By order id.
+	 */
+	private function by_order( $field ) {
+		$raw = isset( $_POST[ $field ] ) && is_string( $_POST[ $field ] ) ? json_decode( wp_unslash( $_POST[ $field ] ), true ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the nonce is checked in guard(); the callers sanitize every value.
+		return is_array( $raw ) ? array_intersect_key( $raw, array_flip( $this->order_ids() ) ) : array();
+	}
+
+	/**
+	 * A customs declaration with only the known fields, each cleaned.
+	 *
+	 * @param array $raw Declaration from the browser.
+	 * @return array
+	 */
+	private function declaration( array $raw ) {
+		$text  = array( 'reason', 'currency', 'iossNumber', 'ukVatNumber', 'eoriNumber' );
+		$clean = $this->texts( $raw, $text );
+		$items = isset( $raw['items'] ) && is_array( $raw['items'] ) ? $raw['items'] : array();
+
+		$clean['items'] = array();
+		foreach ( array_filter( $items, 'is_array' ) as $item ) {
+			$row = $this->texts( $item, array( 'description', 'hsCode', 'originCountry', 'sku' ) );
+			foreach ( array( 'quantity', 'unitValue', 'weight' ) as $key ) {
+				$row[ $key ] = isset( $item[ $key ] ) && is_numeric( $item[ $key ] ) ? $item[ $key ] + 0 : 0;
+			}
+			$clean['items'][] = $row;
+		}
+		return $clean;
+	}
+
+	/**
+	 * Text fields of an array, cleaned; a missing one is ''.
+	 *
+	 * @param array    $raw  Values.
+	 * @param string[] $keys Field names.
+	 * @return array<string,string>
+	 */
+	private function texts( array $raw, array $keys ) {
+		$clean = array();
+		foreach ( $keys as $key ) {
+			$clean[ $key ] = isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) ? sanitize_text_field( (string) $raw[ $key ] ) : '';
+		}
+		return $clean;
 	}
 
 	/**
@@ -173,96 +265,5 @@ class Swisslabels_Labels_Dialog {
 			),
 			$status
 		);
-	}
-
-	/**
-	 * The selected orders that cannot get a label of this kind, for the summary in the dialog.
-	 * The service decides again when the labels are queued.
-	 *
-	 * @param int[]  $ids    Order ids.
-	 * @param string $kind   parcel or letter.
-	 * @param array  $parcel The parcel part of the service's options.
-	 * @return array[] Each: orderId, number, reason (not_found, no_address, customs_plan, no_international_service, already_queued) and, for customs_plan, the plan text as message.
-	 */
-	private function blocked( array $ids, $kind, array $parcel ) {
-		$blocked = array();
-		foreach ( $ids as $id ) {
-			$order  = wc_get_order( $id );
-			$reason = $order ? $this->reason( $order, $kind, $parcel ) : 'not_found';
-			if ( '' !== $reason ) {
-				$entry = array(
-					'orderId' => $id,
-					'number'  => $order ? (string) $order->get_order_number() : (string) $id,
-					'reason'  => $reason,
-				);
-				if ( 'customs_plan' === $reason ) {
-					$entry['message'] = (string) $parcel['customsUpgrade'];
-				}
-				$blocked[] = $entry;
-			}
-		}
-		return $blocked;
-	}
-
-	/**
-	 * Why one order cannot get a label of this kind.
-	 *
-	 * @param WC_Order $order  Order.
-	 * @param string   $kind   parcel or letter.
-	 * @param array    $parcel The parcel part of the service's options.
-	 * @return string Reason code, '' when it can.
-	 */
-	private function reason( $order, $kind, array $parcel ) {
-		$street  = $order->get_shipping_address_1();
-		$country = $order->get_shipping_country();
-		if ( '' === $street ) {
-			$street  = $order->get_billing_address_1();
-			$country = $order->get_billing_country();
-		}
-		$status = (string) $order->get_meta( '_swisslabels_status' );
-		$same   = $kind === $order->get_meta( '_swisslabels_kind' );
-		if ( '' === $street ) {
-			return 'no_address';
-		}
-		if ( 'parcel' === $kind && ! in_array( $country, array( 'CH', 'LI' ), true ) ) {
-			if ( ! empty( $parcel['customsUpgrade'] ) ) {
-				return 'customs_plan';
-			}
-			if ( empty( $parcel['internationalServices'] ) ) {
-				return 'no_international_service';
-			}
-		}
-		$queued_at = strtotime( (string) $order->get_meta( '_swisslabels_status_at' ) );
-		if ( 'queued' === $status && $same && false !== $queued_at && time() - $queued_at < self::QUEUED_RETRY_SECONDS ) {
-			return 'already_queued';
-		}
-		return '';
-	}
-
-	/**
-	 * The selected orders that already have a label of this kind. They are not skipped: the dialog
-	 * only says so, and a new label is created as well.
-	 *
-	 * @param int[]  $ids  Order ids.
-	 * @param string $kind parcel or letter.
-	 * @return array[] Each: orderId, number.
-	 */
-	private function existing( array $ids, $kind ) {
-		$existing = array();
-		foreach ( $ids as $id ) {
-			$order = wc_get_order( $id );
-			if ( ! $order ) {
-				continue;
-			}
-			$tracking = $order->get_meta( '_swisslabels_tracking' );
-			$created  = 'created' === (string) $order->get_meta( '_swisslabels_status' ) && $kind === $order->get_meta( '_swisslabels_kind' );
-			if ( $created || ( 'parcel' === $kind && is_array( $tracking ) && ! empty( $tracking['number'] ) ) ) {
-				$existing[] = array(
-					'orderId' => $id,
-					'number'  => (string) $order->get_order_number(),
-				);
-			}
-		}
-		return $existing;
 	}
 }

@@ -246,7 +246,8 @@
 .swisslabels-modal a:focus-visible,
 .swisslabels-modal__close:focus-visible,
 .swisslabels-select__trigger:focus-visible,
-.swisslabels-select__option:focus-visible {
+.swisslabels-select__option:focus-visible,
+.swisslabels-segments__option:focus-visible {
 	outline: 2px solid var(--sl-black);
 	outline-offset: 2px;
 	box-shadow: 0 0 0 4px var(--sl-yellow);
@@ -543,6 +544,9 @@
 }
 
 .swisslabels-box-link {
+	width: 100%;
+	border: 0;
+	cursor: pointer;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -588,7 +592,7 @@
 	padding: 0 20px;
 }
 
-/* ---------- Create labels dialog (assets/dialog.js): AdminModal, bottom sheet on phones ---------- */
+/* ---------- Windows on the order screens (assets/dialog.js): AdminModal, bottom sheet on phones ---------- */
 
 html.swisslabels-modal-open {
 	overflow: hidden;
@@ -703,7 +707,7 @@ html.swisslabels-modal-open {
 	margin: 0;
 }
 
-.swisslabels-modal__body a {
+.swisslabels-modal__body a:not(.swisslabels-btn) {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
@@ -711,17 +715,6 @@ html.swisslabels-modal-open {
 	font-weight: 600;
 	text-decoration: underline;
 	text-underline-offset: 3px;
-}
-
-.swisslabels-dialog__count {
-	color: var(--sl-gray-500);
-	font-size: 12px;
-	font-weight: 600;
-}
-
-.swisslabels-dialog__format {
-	color: var(--sl-gray-500);
-	font-size: 12px;
 }
 
 .swisslabels-dialog__loading {
@@ -761,6 +754,12 @@ html.swisslabels-modal-open {
 	box-shadow: 0 0 0 1px #bbf7d0;
 }
 
+.swisslabels-note--info {
+	background: #f3f4f6;
+	color: #374151;
+	box-shadow: 0 0 0 1px #e5e7eb;
+}
+
 .swisslabels-note--warning {
 	background: #fffbeb;
 	color: #92400e;
@@ -785,6 +784,185 @@ html.swisslabels-modal-open {
 
 .swisslabels-note > :last-child {
 	margin-bottom: 0;
+}
+
+/* Sections, lists and rows of a window. */
+.swisslabels-section,
+.swisslabels-customs,
+.swisslabels-customs__item,
+.swisslabels-panel,
+.swisslabels-result {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+
+.swisslabels-modal .swisslabels-section__title {
+	margin: 0;
+	padding: 0;
+	color: var(--sl-black);
+	font: 700 14px/20px var(--sl-font-ui);
+}
+
+.swisslabels-panel {
+	padding: 12px;
+	border: 1px solid var(--sl-gray-200);
+	border-radius: var(--sl-radius-control);
+}
+
+.swisslabels-customs__item {
+	padding: 12px;
+	border-radius: var(--sl-radius-control);
+	background: var(--sl-gray-100);
+}
+
+.swisslabels-list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.swisslabels-list > * {
+	padding: 12px 0;
+	border-top: 1px solid var(--sl-gray-200);
+}
+
+.swisslabels-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+}
+
+.swisslabels-order,
+.swisslabels-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+}
+
+.swisslabels-buttons {
+	gap: 8px;
+}
+
+.swisslabels-end {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.swisslabels-address {
+	display: grid;
+	font-style: normal;
+}
+
+.swisslabels-modal .swisslabels-muted {
+	color: var(--sl-gray-500);
+}
+
+.swisslabels-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	align-items: start;
+}
+
+.swisslabels-btn--small {
+	padding: 0 14px;
+	font-size: 13px;
+}
+
+.swisslabels-btn--icon {
+	width: 44px;
+	padding: 0;
+}
+
+.swisslabels-icon {
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* Parcel or letter. */
+.swisslabels-segments {
+	display: grid;
+	grid-auto-columns: 1fr;
+	grid-auto-flow: column;
+	gap: 4px;
+	padding: 4px;
+	border-radius: var(--sl-radius-control);
+	background: var(--sl-gray-100);
+}
+
+.swisslabels-segments__option {
+	min-height: 44px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--sl-gray-700);
+	font: 600 14px/20px var(--sl-font-ui);
+	cursor: pointer;
+}
+
+.swisslabels-segments__option.is-selected {
+	background: var(--sl-black);
+	color: var(--sl-yellow);
+}
+
+/* WordPress styles input[type] itself, so these need the modal in front. 16px keeps iOS from zooming in. */
+.swisslabels-modal input.swisslabels-input {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+	min-height: 44px;
+	margin: 0;
+	padding: 8px 12px;
+	border: 1px solid var(--sl-gray-200);
+	border-radius: var(--sl-radius-control);
+	background: #fff;
+	color: var(--sl-black);
+	font: 400 16px/20px var(--sl-font-ui);
+	box-shadow: none;
+}
+
+.swisslabels-modal input.swisslabels-input:focus {
+	border-color: var(--sl-black);
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(255, 216, 0, 0.5);
+}
+
+.swisslabels-modal input.swisslabels-input[aria-invalid] {
+	border-color: var(--sl-red-ink);
+}
+
+.swisslabels-modal .swisslabels-field__error {
+	margin: 4px 0 0;
+	color: var(--sl-red-ink);
+	font-size: 13px;
+}
+
+.swisslabels-select__list > .swisslabels-input {
+	border-width: 0 0 1px;
+	border-radius: 0;
+}
+
+.swisslabels-select__options {
+	max-height: 260px;
+	padding: 4px 0;
+	overflow-y: auto;
+}
+
+.swisslabels-select__group,
+.swisslabels-select__none {
+	padding: 8px 16px 4px;
+	color: var(--sl-gray-500);
+	font-size: 12px;
+	font-weight: 600;
 }
 
 /* Dropdown: SimpleSelect of the app, the list opens below the trigger. */
@@ -847,7 +1025,6 @@ html.swisslabels-modal-open {
 
 .swisslabels-select__list {
 	margin-top: 4px;
-	padding: 4px 0;
 	overflow: hidden;
 	border-radius: var(--sl-radius-control);
 	background: #fff;
@@ -904,13 +1081,25 @@ html.swisslabels-modal-open {
 	}
 
 	.swisslabels-modal__panel {
-		max-width: 520px;
+		max-width: 720px;
 		max-height: calc(100vh - 48px);
 		border-radius: 16px;
 	}
 
 	.swisslabels-modal__body {
 		padding: 24px;
+	}
+
+	.swisslabels-columns {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.swisslabels-columns--3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.swisslabels-modal input.swisslabels-input {
+		font-size: 14px;
 	}
 
 	.swisslabels-modal__foot {

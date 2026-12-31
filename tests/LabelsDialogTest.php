@@ -11,9 +11,17 @@ require_once dirname( __DIR__ ) . '/includes/class-admin-page.php';
 require_once dirname( __DIR__ ) . '/includes/class-labels-dialog.php';
 
 /**
- * Script loading and the two admin-ajax endpoints.
+ * Script loading and the admin-ajax endpoints.
  */
 class LabelsDialogTest extends Swisslabels_WP_Test_Case {
+
+	const ENDPOINTS = array(
+		'swisslabels_shipping_options' => 'ajax_options',
+		'swisslabels_orders'           => 'ajax_orders',
+		'swisslabels_order_labels'     => 'ajax_labels',
+		'swisslabels_create_labels'    => 'ajax_create',
+		'swisslabels_fulfill_orders'   => 'ajax_fulfill',
+	);
 
 	/**
 	 * Class under test.
@@ -30,13 +38,6 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	private $sent;
 
 	/**
-	 * Orders by id, returned by the wc_get_order() stub.
-	 *
-	 * @var array
-	 */
-	private $orders = array();
-
-	/**
 	 * Creates the object and stubs the JSON helpers, which end the request in WordPress.
 	 *
 	 * @return void
@@ -45,10 +46,9 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 		parent::setUp();
 		$this->dialog = new Swisslabels_Labels_Dialog( new Swisslabels_Connector() );
 		$this->sent   = array();
-		$this->orders = array();
 		$_POST        = array();
 		Functions\when( 'check_ajax_referer' )->justReturn( 1 );
-		Functions\when( 'wc_get_order' )->alias( fn( $id ) => $this->orders[ $id ] ?? false );
+		Functions\when( 'determine_locale' )->alias( fn() => $this->locale );
 		Functions\when( 'wp_send_json_success' )->alias(
 			function ( $data ) {
 				$this->sent = array( 'success', $data, 200 );
@@ -79,36 +79,18 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * An order double with the data the checks read.
+	 * Runs an endpoint of a connected store and returns the body the service got.
 	 *
-	 * @param array $over Overrides: street, country, billing_street, billing_country, status, queued_at, kind, tracking.
-	 * @return \Mockery\MockInterface
+	 * @param string $method Method of the dialog.
+	 * @param array  $post   Fields of the browser.
+	 * @return string JSON.
 	 */
-	private function order( array $over = array() ) {
-		$d     = array_merge(
-			array(
-				'street'          => 'Seestrasse 5',
-				'country'         => 'CH',
-				'billing_street'  => '',
-				'billing_country' => 'CH',
-				'status'          => '',
-				'queued_at'       => gmdate( 'c' ),
-				'kind'            => '',
-				'tracking'        => '',
-			),
-			$over
-		);
-		$order = Mockery::mock();
-		$order->shouldReceive( 'get_shipping_address_1' )->andReturn( $d['street'] );
-		$order->shouldReceive( 'get_shipping_country' )->andReturn( $d['country'] );
-		$order->shouldReceive( 'get_billing_address_1' )->andReturn( $d['billing_street'] );
-		$order->shouldReceive( 'get_billing_country' )->andReturn( $d['billing_country'] );
-		$order->shouldReceive( 'get_order_number' )->andReturn( '1042' );
-		$order->shouldReceive( 'get_meta' )->with( '_swisslabels_status' )->andReturn( $d['status'] );
-		$order->shouldReceive( 'get_meta' )->with( '_swisslabels_status_at' )->andReturn( $d['queued_at'] );
-		$order->shouldReceive( 'get_meta' )->with( '_swisslabels_kind' )->andReturn( $d['kind'] );
-		$order->shouldReceive( 'get_meta' )->with( '_swisslabels_tracking' )->andReturn( $d['tracking'] );
-		return $order;
+	private function body_of( $method, array $post ) {
+		$this->connect();
+		$_POST = $post;
+		$this->respond( 200, array() );
+		$this->call( $method );
+		return end( $this->requests )['args']['body'];
 	}
 
 	/**
@@ -119,46 +101,84 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	public function test_register() {
 		$this->dialog->register();
 		$this->assertNotFalse( has_action( 'admin_enqueue_scripts', array( $this->dialog, 'enqueue' ) ) );
-		$this->assertNotFalse( has_action( 'wp_ajax_swisslabels_shipping_options', array( $this->dialog, 'ajax_options' ) ) );
-		$this->assertNotFalse( has_action( 'wp_ajax_swisslabels_create_labels', array( $this->dialog, 'ajax_create' ) ) );
+		foreach ( self::ENDPOINTS as $action => $method ) {
+			$this->assertNotFalse( has_action( 'wp_ajax_' . $action, array( $this->dialog, $method ) ), $action );
+		}
 	}
 
 	/**
-	 * The script loads on the order screens with the core components as dependencies, translations and config.
+	 * The three scripts load on the order screens, the windows after their parts, with translations and config.
 	 *
 	 * @dataProvider screens
 	 * @param string $id Screen id.
 	 * @return void
 	 */
 	public function test_enqueue_on_order_screens( $id ) {
+		$assets       = 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/';
+		$core         = array( 'wp-element', 'wp-api-fetch', 'wp-i18n' );
+		$scripts      = array();
+		$this->locale = 'fr_CH';
 		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => $id ) );
-		Functions\expect( 'wp_enqueue_script' )->once()->with( 'swisslabels-dialog', 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/dialog.js', array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ), '1.0.4', true );
-		Functions\expect( 'wp_set_script_translations' )->once()->with( 'swisslabels-dialog', 'swiss-shipping-labels' );
+		Functions\when( 'wp_enqueue_script' )->alias(
+			function ( ...$args ) use ( &$scripts ) {
+				$scripts[] = $args;
+			}
+		);
+		foreach ( array( 'swisslabels-dialog-ui', 'swisslabels-dialog-customs', 'swisslabels-dialog' ) as $handle ) {
+			Functions\expect( 'wp_set_script_translations' )->once()->with( $handle, 'swiss-shipping-labels' );
+		}
 		Functions\expect( 'wp_add_inline_script' )->once()->andReturnUsing(
 			function ( $handle, $code, $position ) {
 				$this->assertSame( array( 'swisslabels-dialog', 'before' ), array( $handle, $position ) );
 				$this->assertStringStartsWith( 'window.swisslabelsDialogConfig = {', $code );
-				$config = json_decode( substr( $code, strlen( 'window.swisslabelsDialogConfig = ' ), -1 ), true );
-				$this->assertSame( 'nonce123', $config['nonce'] );
-				$this->assertSame( 'https://shop.example.ch/wp-admin/admin-ajax.php', $config['ajaxUrl'] );
-				// A plain & for window.open, never the HTML-escaped &amp;.
-				$this->assertSame( 'https://shop.example.ch/wp-admin/admin-post.php?action=swisslabels_open_app&_wpnonce=nonce123', $config['appUrl'] );
-				$this->assertStringNotContainsString( '&amp;', $config['appUrl'] );
-				$this->assertSame( 'https://shop.example.ch/wp-admin/admin.php?page=swiss-shipping-labels', $config['pageUrl'] );
-				$this->assertSame( 100, $config['maxOrders'] );
+				$this->assertSame(
+					array(
+						'ajaxUrl'   => 'https://shop.example.ch/wp-admin/admin-ajax.php',
+						'nonce'     => 'nonce123',
+						'icon'      => 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/assets/icon-64.png',
+						// A plain & for window.open, never the HTML-escaped &amp;.
+						'appUrl'    => 'https://shop.example.ch/wp-admin/admin-post.php?action=swisslabels_open_app&_wpnonce=nonce123',
+						'pageUrl'   => 'https://shop.example.ch/wp-admin/admin.php?page=swiss-shipping-labels',
+						'maxOrders' => 100,
+						'lang'      => 'fr',
+					),
+					json_decode( substr( $code, strlen( 'window.swisslabelsDialogConfig = ' ), -1 ), true )
+				);
 				return true;
 			}
 		);
 		$this->dialog->enqueue();
+		$this->assertSame(
+			array(
+				array( 'swisslabels-dialog-ui', $assets . 'dialog-ui.js', $core, '1.1.0', true ),
+				array( 'swisslabels-dialog-customs', $assets . 'dialog-customs.js', $core, '1.1.0', true ),
+				array( 'swisslabels-dialog', $assets . 'dialog.js', array_merge( $core, array( 'swisslabels-dialog-ui', 'swisslabels-dialog-customs' ) ), '1.1.0', true ),
+			),
+			$scripts
+		);
 	}
 
 	/**
-	 * Screens with the dialog.
+	 * Screens with the windows.
 	 *
 	 * @return array
 	 */
 	public function screens() {
 		return array( array( 'woocommerce_page_wc-orders' ), array( 'edit-shop_order' ), array( 'shop_order' ) );
+	}
+
+	/**
+	 * A language the label page does not have opens it in English.
+	 *
+	 * @return void
+	 */
+	public function test_label_page_language_falls_back_to_english() {
+		$this->locale = 'es_ES';
+		Functions\when( 'get_current_screen' )->justReturn( (object) array( 'id' => 'shop_order' ) );
+		Functions\when( 'wp_enqueue_script' )->justReturn( true );
+		Functions\when( 'wp_set_script_translations' )->justReturn( true );
+		Functions\expect( 'wp_add_inline_script' )->once()->with( 'swisslabels-dialog', Mockery::pattern( '/"lang":"en"/' ), 'before' );
+		$this->dialog->enqueue();
 	}
 
 	/**
@@ -179,99 +199,37 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * Both endpoints refuse a user without the capability.
+	 * Every endpoint checks the nonce and refuses a user without the capability.
 	 *
 	 * @return void
 	 */
-	public function test_endpoints_need_the_capability() {
+	public function test_endpoints_need_nonce_and_capability() {
 		$this->connect();
 		$this->can = false;
-		foreach ( array( 'ajax_options', 'ajax_create' ) as $method ) {
+		$checks    = array();
+		Functions\when( 'check_ajax_referer' )->alias(
+			function ( ...$args ) use ( &$checks ) {
+				$checks[] = $args;
+			}
+		);
+		foreach ( self::ENDPOINTS as $method ) {
 			$answer = $this->call( $method );
-			$this->assertSame( array( 'error', 403 ), array( $answer[0], $answer[2] ) );
+			$this->assertSame( array( 'error', 403 ), array( $answer[0], $answer[2] ), $method );
 		}
+		$this->assertSame( array_fill( 0, count( self::ENDPOINTS ), array( 'swisslabels_dialog', 'nonce' ) ), $checks );
 		$this->assertSame( array(), $this->requests );
 	}
 
 	/**
-	 * The options call is a signed GET, and the answer carries the selected orders that cannot be sent.
+	 * The options call is a signed GET, and its answer goes to the browser as it is.
 	 *
 	 * @return void
 	 */
-	public function test_options_and_blocked_orders() {
+	public function test_options() {
 		$this->connect();
-		$_POST['orderIds'] = array( '1', '2', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'abc', '0' );
-		$this->orders      = array(
-			1  => $this->order(),
-			2  => $this->order( array( 'street' => '' ) ),
-			3  => $this->order(
-				array(
-					'street'          => '',
-					'billing_street'  => 'Hauptstr. 1',
-					'billing_country' => 'DE',
-				)
-			),
-			4  => $this->order(
-				array(
-					'status' => 'queued',
-					'kind'   => 'parcel',
-				)
-			),
-			5  => $this->order(
-				array(
-					'status' => 'created',
-					'kind'   => 'parcel',
-				)
-			),
-			6  => $this->order( array( 'tracking' => array( 'number' => '99.1' ) ) ),
-			7  => $this->order(
-				array(
-					'status' => 'failed',
-					'kind'   => 'parcel',
-				)
-			),
-			9  => $this->order(
-				array(
-					'status'    => 'queued',
-					'kind'      => 'parcel',
-					'queued_at' => gmdate( 'c', time() - 7200 ),
-				)
-			),
-			10 => $this->order(
-				array(
-					'status'    => 'queued',
-					'kind'      => 'parcel',
-					'queued_at' => '',
-				)
-			),
-		);
-		$this->respond(
-			200,
-			array(
-				'parcel' => array(
-					'ready'                 => true,
-					'internationalServices' => array( array( 'value' => 'WB_PP_INT_PRI' ) ),
-					'customsUpgrade'        => '',
-				),
-			)
-		);
-
-		$answer = $this->call( 'ajax_options' );
-
-		$this->assertSame( 'success', $answer[0] );
-		$this->assertTrue( $answer[1]['options']['parcel']['ready'] );
-		$this->assertSame(
-			array(
-				array( 2, 'no_address' ),
-				array( 4, 'already_queued' ),
-				array( 8, 'not_found' ),
-			),
-			array_map( fn( $b ) => array( $b['orderId'], $b['reason'] ), $answer[1]['blocked'] )
-		);
-		$this->assertSame( '1042', $answer[1]['blocked'][0]['number'] );
-		$this->assertSame( '8', $answer[1]['blocked'][2]['number'] );
-		// Orders with a label are not skipped, only listed: a new label is created as well.
-		$this->assertSame( array( 5, 6 ), array_column( $answer[1]['existing'], 'orderId' ) );
+		$options = array( 'parcel' => array( 'ready' => true ) );
+		$this->respond( 200, $options );
+		$this->assertSame( array( 'success', $options, 200 ), $this->call( 'ajax_options' ) );
 		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/shipping-options', $this->requests[0]['url'] );
 		$this->assertSame( 'GET', $this->requests[0]['args']['method'] );
 		$this->assertArrayNotHasKey( 'body', $this->requests[0]['args'] );
@@ -281,62 +239,21 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * An order abroad is blocked by the plan's upgrade text, or when no international service is enabled, and is fine otherwise.
+	 * Orders and their labels are asked for with clean ids: whole numbers, no repeats, at most 100.
 	 *
 	 * @return void
 	 */
-	public function test_orders_abroad() {
-		$this->connect();
-		$_POST['orderIds'] = array( '1', '2' );
-		$this->orders      = array(
-			1 => $this->order( array( 'country' => 'DE' ) ),
-			2 => $this->order(),
-		);
-		$blocked           = function ( array $parcel ) {
-			$this->respond( 200, array( 'parcel' => $parcel ) );
-			return $this->call( 'ajax_options' )[1]['blocked'];
-		};
-		$this->assertSame( array(), $blocked( array( 'internationalServices' => array( array( 'value' => 'WB_PP_INT_PRI' ) ) ) ) );
-		$this->assertSame( array( 'no_international_service' ), array_column( $blocked( array( 'internationalServices' => array() ) ), 'reason' ) );
-		$plan = $blocked(
-			array(
-				'internationalServices' => array( array( 'value' => 'WB_PP_INT_PRI' ) ),
-				'customsUpgrade'        => 'Customs declarations requires the Growth plan or higher.',
-			)
-		);
-		$this->assertSame( array( array( 1, 'customs_plan', 'Customs declarations requires the Growth plan or higher.' ) ), array_map( fn( $b ) => array( $b['orderId'], $b['reason'], $b['message'] ), $plan ) );
-	}
-
-	/**
-	 * Letters accept Swiss and foreign addresses and look at the letter status only.
-	 *
-	 * @return void
-	 */
-	public function test_blocked_for_letters() {
-		$this->connect();
-		$_POST['kind']     = 'letter';
-		$_POST['orderIds'] = array( '1', '2', '3' );
-		$this->orders      = array(
-			1 => $this->order( array( 'country' => 'DE' ) ),
-			2 => $this->order(
-				array(
-					'status'   => 'created',
-					'kind'     => 'letter',
-					'tracking' => array( 'number' => '99.1' ),
-				)
-			),
-			3 => $this->order(
-				array(
-					'status'   => 'created',
-					'kind'     => 'parcel',
-					'tracking' => array( 'number' => '99.1' ),
-				)
-			),
-		);
-		$this->respond( 200, array() );
-		$answer = $this->call( 'ajax_options' );
-		$this->assertSame( array(), $answer[1]['blocked'] );
-		$this->assertSame( array( 2 ), array_column( $answer[1]['existing'], 'orderId' ) );
+	public function test_orders_and_labels() {
+		foreach ( array(
+			'ajax_orders' => '/api/woo/orders',
+			'ajax_labels' => '/api/woo/orders/labels',
+		) as $method => $path ) {
+			$this->assertSame( '{"orderIds":[1,2]}', $this->body_of( $method, array( 'orderIds' => array( '1', '2', '2', 'abc', '0' ) ) ) );
+			$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch' . $path, end( $this->requests )['url'] );
+			$this->assertSame( 'POST', end( $this->requests )['args']['method'] );
+			$this->assertCount( 100, json_decode( $this->body_of( $method, array( 'orderIds' => range( 1, 150 ) ) ), true )['orderIds'] );
+			$this->assertSame( '{"orderIds":[]}', $this->body_of( $method, array( 'orderIds' => '5' ) ) );
+		}
 	}
 
 	/**
@@ -344,7 +261,7 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	 *
 	 * @return void
 	 */
-	public function test_options_failure_with_upgrade_text() {
+	public function test_failure_with_upgrade_text() {
 		$this->connect();
 		$this->respond(
 			402,
@@ -353,16 +270,17 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 				'requiresUpgrade' => true,
 			)
 		);
-		$answer = $this->call( 'ajax_options' );
-		$this->assertSame( 'error', $answer[0] );
-		$this->assertSame( 402, $answer[2] );
 		$this->assertSame(
 			array(
-				'message'   => 'Customs declarations requires the Growth plan or higher.',
-				'upgrade'   => true,
-				'connected' => true,
+				'error',
+				array(
+					'message'   => 'Customs declarations requires the Growth plan or higher.',
+					'upgrade'   => true,
+					'connected' => true,
+				),
+				402,
 			),
-			$answer[1]
+			$this->call( 'ajax_create' )
 		);
 	}
 
@@ -394,88 +312,145 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
-	 * A parcel request sends the ids, the kind and the service, and answers with what the service said.
+	 * A parcel request sends only what belongs to parcels, and answers with what the service said.
 	 *
 	 * @return void
 	 */
 	public function test_create_parcel() {
 		$this->connect();
-		$_POST = array(
-			'kind'     => 'parcel',
-			'service'  => 'ECO',
-			'product'  => 'ignored',
-			'orderIds' => array( '12', '13' ),
-		);
-		$this->respond(
-			200,
-			array(
-				'queued'  => 2,
-				'skipped' => array(),
-			)
-		);
-		$answer = $this->call( 'ajax_create' );
-		$this->assertSame( 'success', $answer[0] );
-		$this->assertSame(
-			array(
-				'queued'  => 2,
-				'skipped' => array(),
-			),
-			$answer[1]
-		);
-		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/labels', $this->requests[0]['url'] );
-		$this->assertSame( '{"orderIds":[12,13],"kind":"parcel","service":"ECO"}', $this->requests[0]['args']['body'] );
-	}
-
-	/**
-	 * The international service and the notification preset the dialog chose are forwarded.
-	 *
-	 * @return void
-	 */
-	public function test_create_parcel_with_international_service() {
-		$this->connect();
-		$_POST = array(
+		$_POST  = array(
 			'kind'                 => 'parcel',
 			'service'              => 'ECO',
 			'internationalService' => 'WB_GOODS_URG',
 			'notification'         => 'full',
-			'orderIds'             => array( '12' ),
+			'product'              => 'ignored',
+			'fulfill'              => '1',
+			'orderIds'             => array( '12', '13' ),
 		);
-		$this->respond( 200, array( 'queued' => 1 ) );
-		$this->call( 'ajax_create' );
-		$this->assertSame( '{"orderIds":[12],"kind":"parcel","service":"ECO","internationalService":"WB_GOODS_URG","notification":"full"}', $this->requests[0]['args']['body'] );
+		$result = array(
+			'queued'  => 2,
+			'skipped' => array(),
+		);
+		$this->respond( 200, $result );
+		$this->assertSame( array( 'success', $result, 200 ), $this->call( 'ajax_create' ) );
+		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/labels', $this->requests[0]['url'] );
+		$this->assertSame( '{"orderIds":[12,13],"kind":"parcel","fulfill":true,"service":"ECO","internationalService":"WB_GOODS_URG","notification":"full"}', $this->requests[0]['args']['body'] );
 	}
 
 	/**
-	 * A letter request sends product and format, and leaves out an empty format.
+	 * A letter request sends the product and no customs data; an empty field is left out, and an unknown kind is a parcel.
 	 *
 	 * @return void
 	 */
-	public function test_create_letter() {
-		$this->connect();
-		$_POST = array(
-			'kind'     => 'letter',
-			'product'  => '1646821',
-			'format'   => '',
+	public function test_create_letter_and_defaults() {
+		$letter = array(
+			'kind'         => 'letter',
+			'product'      => '1646821',
+			'service'      => 'ECO',
+			'declarations' => '{"12":{"reason":"gift"}}',
+			'orderIds'     => array( '12' ),
+		);
+		$this->assertSame( '{"orderIds":[12],"kind":"letter","fulfill":false,"product":"1646821"}', $this->body_of( 'ajax_create', $letter ) );
+		$other = array(
+			'kind'     => 'stamp',
+			'service'  => '',
+			'fulfill'  => 'yes',
 			'orderIds' => array( '12' ),
 		);
-		$this->respond( 200, array( 'queued' => 1 ) );
-		$this->call( 'ajax_create' );
-		$this->assertSame( '{"orderIds":[12],"kind":"letter","product":"1646821"}', $this->requests[0]['args']['body'] );
+		$this->assertSame( '{"orderIds":[12],"kind":"parcel","fulfill":false}', $this->body_of( 'ajax_create', $other ) );
 	}
 
 	/**
-	 * At most 100 order ids are forwarded, and a refusal is passed on.
+	 * Customs declarations keep only known fields and real numbers, and only for the selected orders.
 	 *
 	 * @return void
 	 */
-	public function test_create_limits_and_refusal() {
-		$this->connect();
-		$_POST = array( 'orderIds' => range( 1, 150 ) );
-		$this->respond( 402, array( 'requiresUpgrade' => true ) );
-		$answer = $this->call( 'ajax_create' );
-		$this->assertCount( 100, json_decode( $this->requests[0]['args']['body'], true )['orderIds'] );
-		$this->assertSame( array( 'error', 402 ), array( $answer[0], $answer[2] ) );
-		$this->assertTrue( $answer[1]['upgrade'] );
+	public function test_create_with_customs_declarations() {
+		$declarations = array(
+			12 => array(
+				'reason'     => ' gift ',
+				'currency'   => 'CHF',
+				'iossNumber' => array( 'x' ),
+				'extra'      => 'x',
+				'items'      => array(
+					array(
+						'description' => ' Mug ',
+						'quantity'    => 2,
+						'unitValue'   => 10.5,
+						'weight'      => '300',
+						'hsCode'      => '6912',
+						'extra'       => 'x',
+					),
+					array( 'quantity' => 'many' ),
+					'text',
+				),
+			),
+			13 => 'text',
+			14 => array( 'items' => 'text' ),
+			99 => array( 'reason' => 'gift' ),
+		);
+		$empty        = array(
+			'iossNumber'  => '',
+			'ukVatNumber' => '',
+			'eoriNumber'  => '',
+		);
+		$post         = array(
+			'orderIds'     => array( '12', '13', '14' ),
+			'declarations' => json_encode( $declarations ),
+		);
+		$this->assertSame(
+			array(
+				12 => array(
+					'reason'   => 'gift',
+					'currency' => 'CHF',
+				) + $empty + array(
+					'items' => array(
+						array(
+							'description'   => 'Mug',
+							'hsCode'        => '6912',
+							'originCountry' => '',
+							'sku'           => '',
+							'quantity'      => 2,
+							'unitValue'     => 10.5,
+							'weight'        => 300,
+						),
+						array(
+							'description'   => '',
+							'hsCode'        => '',
+							'originCountry' => '',
+							'sku'           => '',
+							'quantity'      => 0,
+							'unitValue'     => 0,
+							'weight'        => 0,
+						),
+					),
+				),
+				14 => array(
+					'reason'   => '',
+					'currency' => '',
+				) + $empty + array( 'items' => array() ),
+			),
+			json_decode( $this->body_of( 'ajax_create', $post ), true )['declarations']
+		);
+		foreach ( array( 'no json', '"text"', array( 'x' ) ) as $bad ) {
+			$post['declarations'] = $bad;
+			$this->assertStringNotContainsString( 'declarations', $this->body_of( 'ajax_create', $post ) );
+		}
+	}
+
+	/**
+	 * Fulfilling sends the chosen label per order; without a choice the service picks one.
+	 *
+	 * @return void
+	 */
+	public function test_fulfill() {
+		$post = array(
+			'orderIds' => array( '1', '2' ),
+			'labels'   => '{"1":" a ","2":["x"],"9":"other"}',
+		);
+		$this->assertSame( '{"orderIds":[1,2],"labels":{"1":"a"}}', $this->body_of( 'ajax_fulfill', $post ) );
+		$this->assertSame( 'https://woo.app.swiss-shipping-labels.ch/api/woo/fulfill', $this->requests[0]['url'] );
+		$this->assertSame( '{"orderIds":[1],"labels":{}}', $this->body_of( 'ajax_fulfill', array( 'orderIds' => array( '1' ) ) ) );
 	}
 
 	/**
@@ -494,8 +469,7 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 			)
 		);
 		$this->respond( 200, array( 'parcel' => array() ) );
-		$answer = $this->call( 'ajax_options' );
-		$this->assertSame( 'success', $answer[0] );
+		$this->assertSame( 'success', $this->call( 'ajax_options' )[0] );
 		$this->assertSame( $moved, $this->options[ Swisslabels_Connector::OPT_SHOP ] );
 		$this->assertSame( array( self::SHOP, $moved ), array_map( fn( $r ) => $r['args']['headers']['X-SSL-Shop'], $this->requests ) );
 	}

@@ -112,7 +112,7 @@ class ReadmeTest extends Swisslabels_WP_Test_Case {
 	public function test_readme_disclosures() {
 		$readme = file_get_contents( dirname( __DIR__ ) . '/readme.txt' );
 		$this->assertStringContainsString( 'is not affiliated with or endorsed by Swiss Post (Die Schweizerische Post AG).', $readme );
-		foreach ( array( '/api/woo/connect ', '/api/woo/connect/claim', '/api/woo/session', '/api/woo/uninstall', '/api/woo/privacy/export', '/api/woo/privacy/erase', 'woo_code' ) as $needle ) {
+		foreach ( array( '/api/woo/connect ', '/api/woo/connect/claim', '/api/woo/session', '/api/woo/shipping-options', '/api/woo/orders ', '/api/woo/orders/labels', '/api/woo/labels', '/api/woo/fulfill', '/api/woo/uninstall', '/api/woo/privacy/export', '/api/woo/privacy/erase', 'woo_code' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $readme, $needle );
 		}
 		$this->assertDoesNotMatchRegularExpression( '/unlock|upgrade/i', $readme );

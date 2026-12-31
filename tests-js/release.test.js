@@ -36,7 +36,7 @@ test("--api-base builds both zips with that host as the built-in API, and the pl
   const { tmpdir } = require("node:os");
   const copy = mkdtempSync(join(tmpdir(), "plugin-build-"));
   try {
-    for (const part of ["bin", "includes", "assets", "swiss-shipping-labels.php", "uninstall.php", "readme.txt"]) {
+    for (const part of ["bin", "includes", "assets", "languages", "swiss-shipping-labels.php", "uninstall.php", "readme.txt"]) {
       cpSync(join(root, part), join(copy, part), { recursive: true });
     }
     const build = (...args) => execFileSync("python3", [join(copy, "bin/build-zip.py"), ...args], { encoding: "utf8" });
@@ -71,7 +71,7 @@ test("a --label build is its own plugin: own folder, (DEV) in the name, own opti
   const { tmpdir } = require("node:os");
   const copy = mkdtempSync(join(tmpdir(), "plugin-label-"));
   try {
-    for (const part of ["bin", "includes", "assets", "swiss-shipping-labels.php", "uninstall.php", "readme.txt"]) {
+    for (const part of ["bin", "includes", "assets", "languages", "swiss-shipping-labels.php", "uninstall.php", "readme.txt"]) {
       cpSync(join(root, part), join(copy, part), { recursive: true });
     }
     const unzip = (zip, file) => execFileSync("unzip", ["-p", join(copy, "dist", zip), file], { encoding: "utf8" });
@@ -91,7 +91,8 @@ test("a --label build is its own plugin: own folder, (DEV) in the name, own opti
     execFileSync("python3", [join(copy, "bin/build-zip.py")]);
     const prod = "swiss-shipping-labels-wporg.zip";
     assert.ok(list(prod).every((f) => f.startsWith("swiss-shipping-labels/")));
-    assert.deepEqual(list(prod).filter((f) => /languages\/|\.(po|mo|pot|l10n\.php)$/.test(f)), [], "WordPress.org delivers the translations");
+    const languages = ["de_CH", "fr_CH", "it_CH"].flatMap((l) => ["json", "mo"].map((type) => `swiss-shipping-labels/languages/swiss-shipping-labels-${l}.${type}`));
+    assert.deepEqual(list(prod).filter((f) => f.includes("/languages/")).sort(), languages, "the compiled translations, not their sources");
     assert.doesNotMatch(unzip(prod, "swiss-shipping-labels/swiss-shipping-labels.php"), /\(DEV\)/);
     assert.match(unzip(prod, "swiss-shipping-labels/includes/channel.php"), /define\( 'SWISSLABELS_BUILD', '' \);/);
     assert.match(unzip(prod, "swiss-shipping-labels/includes/class-connector.php"), /const OPT_SHOP    = 'swisslabels_shop_id';/);

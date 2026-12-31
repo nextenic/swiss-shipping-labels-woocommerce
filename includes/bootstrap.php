@@ -16,6 +16,7 @@ require_once __DIR__ . '/class-setup-notice.php';
 require_once __DIR__ . '/class-order-actions.php';
 require_once __DIR__ . '/class-labels-dialog.php';
 require_once __DIR__ . '/class-privacy.php';
+require_once __DIR__ . '/class-translations.php';
 
 /**
  * Registers all hooks. Runs when WooCommerce has loaded, so WooCommerce is active.
@@ -26,6 +27,7 @@ function swisslabels_boot() {
 	$connector = new Swisslabels_Connector();
 	$page      = new Swisslabels_Admin_Page( $connector );
 	$page->register();
+	( new Swisslabels_Translations( dirname( __DIR__ ) . '/languages/' ) )->register();
 	( new Swisslabels_Order_Actions( $connector ) )->register();
 	( new Swisslabels_Labels_Dialog( $connector ) )->register();
 	( new Swisslabels_Privacy( $connector ) )->register();
