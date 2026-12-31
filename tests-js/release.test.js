@@ -118,3 +118,39 @@ test("a release is made on every push to main after the tests pass, replacing on
     assert.ok(workflow.includes(check), check);
   }
 });
+
+test("a new version goes to WordPress.org after the release, from the wporg zip, and a published one is never changed", () => {
+  const job = workflow.slice(workflow.indexOf("\n  wordpress-org:\n"));
+  assert.match(job, /needs: release\n\s+if: needs\.release\.outputs\.publish == 'true'\n[\s\S]*?environment: wordpress-org\n/);
+  assert.ok(job.includes("SVN_URL: https://plugins.svn.wordpress.org/swiss-shipping-labels\n"));
+  assert.ok(job.includes("unzip -q dist/swiss-shipping-labels-wporg.zip"));
+  const steps = ['if [ -d "svn/tags/$VERSION" ]', "exit 0", 'svn copy -q trunk "tags/$VERSION"', "svn commit"].map((text) => job.indexOf(text));
+  assert.ok(steps.every((at, i) => at > (i ? steps[i - 1] : 0)), "the check for an existing version comes before the commit");
+  assert.ok(job.includes("--password-from-stdin"), "the password is not on the command line");
+  assert.equal(workflow.match(/secrets\.SVN_/g).length, 2, "only the publish step sees the login");
+});
+
+test("WordPress.org is asked for approval only for a new version, and never published without a reviewer", () => {
+  const { spawnSync } = require("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = require("node:fs");
+  const { tmpdir } = require("node:os");
+  const step = workflow.split("- name: Check for a new WordPress.org version")[1].split("run: |\n")[1].split("\n\n")[0].replace(/^ {10}/gm, "");
+  const dir = mkdtempSync(join(tmpdir(), "wporg-check-"));
+  /** Runs the step with a fake curl (SVN status) and gh (number of reviewer rules, null = no environment). */
+  const run = (status, reviewers) => {
+    writeFileSync(join(dir, "curl"), `#!/bin/sh\nprintf ${status}`, { mode: 0o755 });
+    writeFileSync(join(dir, "gh"), reviewers === null ? "#!/bin/sh\necho '{}'; exit 1" : `#!/bin/sh\necho ${reviewers}`, { mode: 0o755 });
+    writeFileSync(join(dir, "output"), "");
+    const { status: code } = spawnSync("bash", ["-e", "-c", step], { env: { PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: join(dir, "output"), GITHUB_REPOSITORY: "o/r", VERSION: "1.0.0" } });
+    return [code, readFileSync(join(dir, "output"), "utf8").trim()];
+  };
+  try {
+    assert.deepEqual(run(404, 1), [0, "publish=true"]);
+    assert.deepEqual(run(200, 1), [0, ""], "already published");
+    assert.deepEqual(run(404, 0), [0, ""], "no reviewer");
+    assert.deepEqual(run(404, null), [0, ""], "no environment");
+    assert.deepEqual(run(503, 1), [1, ""], "WordPress.org is down");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

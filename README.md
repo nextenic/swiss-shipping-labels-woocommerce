@@ -89,6 +89,13 @@ publishes both zips as the release `v<Version>`, replacing it when the version d
 `Version` in `swiss-shipping-labels.php` and `Stable tag` in `readme.txt`
 together.
 
+After approval in the workflow run ("Review deployments"), a new version is
+published to
+[WordPress.org](https://wordpress.org/plugins/swiss-shipping-labels/): the
+wporg zip as `trunk/` and `tags/<Version>`, `.wordpress-org/` as `assets/`. A
+version that is already there is never changed, so every change for
+WordPress.org needs a new version.
+
 ## Translations
 
 The plugin ships no translation files. WordPress.org builds them from

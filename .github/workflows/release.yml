@@ -2,6 +2,17 @@
 # bin/build-zip.py and publishes them as the GitHub release v<Version>,
 # replacing that release when the version did not change. Raise "Version" in
 # swiss-shipping-labels.php and "Stable tag" in readme.txt for a new version.
+#
+# A new version also goes to WordPress.org, but only after a person approves
+# it: open the run and press "Review deployments". Its Subversion repository gets
+# the wporg zip as trunk/ and tags/<Version>, and .wordpress-org/ as assets/.
+# A version that is already there is never changed. Setup, once: Settings ->
+# Environments -> New environment "wordpress-org":
+# - Required reviewers: who may approve. Without one, nothing is published.
+# - Deployment branches and tags: Selected branches -> main
+# - Secret SVN_USERNAME = the WordPress.org user name (case sensitive)
+# - Secret SVN_PASSWORD = the SVN password from the WordPress.org profile,
+#   "Account & Security"
 
 name: Test and release
 
@@ -53,6 +64,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.wporg.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
 
@@ -66,6 +81,7 @@ jobs:
             exit 1
           fi
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build the zips
         run: python3 bin/build-zip.py
@@ -80,3 +96,76 @@ jobs:
         run: |
           gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
           gh release create "$TAG" dist/swiss-shipping-labels-wporg.zip dist/swiss-shipping-labels-woocommerce.zip --target "$GITHUB_SHA" --title "$TAG" --generate-notes --latest
+
+      # Asks for approval only when there is something to publish, and never
+      # publishes when the environment has no reviewer to ask.
+      - name: Check for a new WordPress.org version
+        id: wporg
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://plugins.svn.wordpress.org/swiss-shipping-labels/tags/$VERSION/")
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/wordpress-org" --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length' 2>/dev/null) || reviewers=0
+          if [ "$status" = 200 ]; then
+            echo "::notice::$VERSION is already on WordPress.org. Raise the version to publish changes."
+          elif [ "$status" != 404 ]; then
+            echo "::error::WordPress.org answered $status. Run this workflow again."
+            exit 1
+          elif [ "$reviewers" = 0 ]; then
+            echo "::warning::Not sent to WordPress.org: the environment wordpress-org has no required reviewers."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  wordpress-org:
+    needs: release
+    if: needs.release.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment: wordpress-org
+    # A newer push replaces a run that still waits for approval.
+    concurrency:
+      group: wordpress-org
+      cancel-in-progress: true
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      SVN_URL: https://plugins.svn.wordpress.org/swiss-shipping-labels
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Subversion
+        run: sudo apt-get update -q && sudo apt-get install -yq subversion
+
+      - name: Build the zips
+        run: python3 bin/build-zip.py
+
+      - name: Publish to WordPress.org
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          svn checkout -q --depth immediates "$SVN_URL" svn
+          svn update -q --set-depth immediates svn/tags
+          if [ -d "svn/tags/$VERSION" ]; then
+            echo "::notice::$VERSION is already on WordPress.org. Raise the version to publish changes."
+            exit 0
+          fi
+          if [ -z "$SVN_USERNAME" ] || [ -z "$SVN_PASSWORD" ]; then
+            echo "::error::Set SVN_USERNAME and SVN_PASSWORD in the environment wordpress-org."
+            exit 1
+          fi
+          svn update -q --set-depth infinity svn/trunk svn/assets
+
+          unzip -q dist/swiss-shipping-labels-wporg.zip -d build-wporg
+          rsync -rc --delete build-wporg/swiss-shipping-labels/ svn/trunk/
+          rsync -rc --delete .wordpress-org/ svn/assets/
+
+          cd svn
+          svn add -q --force trunk assets
+          svn status trunk assets | sed -n 's/^! *//p' | while IFS= read -r gone; do svn delete -q "$gone@"; done
+          # Without the type, browsers download the pictures instead of showing them.
+          find assets -name '*.png' -exec svn propset -q svn:mime-type image/png {} +
+          svn copy -q trunk "tags/$VERSION"
+          svn status
+          printf '%s' "$SVN_PASSWORD" | svn commit -m "Release $VERSION" \
+            --username "$SVN_USERNAME" --password-from-stdin --no-auth-cache --non-interactive
