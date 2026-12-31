@@ -28,7 +28,7 @@ The WooCommerce authorize screen needs HTTPS and the WooCommerce REST API.
 | Bulk action "Create Swiss Post labels" | Opens the window for the selected orders: options, customs, create, results |
 | Bulk action "Fulfill with Swiss Post tracking" | Opens the window that completes the orders with a label |
 | Tracking box on the order page | Tracking number, label link, "Create label" and "Open this order in Swiss Shipping Labels" |
-| Menu "Swiss Shipping Labels", also under WooCommerce | Connection status, settings, "Delete my data" |
+| Menu "Swiss Shipping Labels", also under WooCommerce | Connection status, settings, automatic updates, "Delete my data" |
 | Plugins screen | Dismissible connect notice, hidden once connected |
 | WooCommerce Home | Task "Connect Swiss Shipping Labels" |
 

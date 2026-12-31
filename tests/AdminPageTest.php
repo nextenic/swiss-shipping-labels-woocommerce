@@ -59,7 +59,57 @@ class AdminPageTest extends Swisslabels_WP_Test_Case {
 		$this->assertNotFalse( has_action( 'admin_post_swisslabels_connect', array( $this->page, 'handle_connect' ) ) );
 		$this->assertNotFalse( has_action( 'admin_post_swisslabels_open_app', array( $this->page, 'handle_open_app' ) ) );
 		$this->assertNotFalse( has_action( 'admin_post_swisslabels_delete_now', array( $this->page, 'handle_delete_now' ) ) );
+		$this->assertNotFalse( has_action( 'admin_post_swisslabels_auto_update', array( $this->page, 'handle_auto_update' ) ) );
 		$this->assertNotFalse( has_filter( 'allowed_redirect_hosts', array( $this->page, 'allow_api_host' ) ) );
+	}
+
+	/**
+	 * Off: a card with a button and "Off" in the status. The button adds the plugin to WordPress' own list
+	 * once and keeps the other plugins; then the card is gone.
+	 *
+	 * @return void
+	 */
+	public function test_automatic_updates_can_be_turned_on() {
+		$ours  = 'swiss-shipping-labels/swiss-shipping-labels.php';
+		$saved = array( 'akismet/akismet.php' );
+		$this->assertNotFalse( strpos( $this->capture( array( $this->page, 'render' ) ), '<th scope="row">Automatic updates</th><td>Not available</td>' ), 'switched off on the site' );
+		Functions\when( 'wp_is_auto_update_enabled_for_type' )->alias( fn( $type ) => 'plugin' === $type );
+		Functions\when( 'get_site_option' )->alias(
+			function ( $key, $fallback ) use ( &$saved ) {
+				return 'auto_update_plugins' === $key ? $saved : $fallback;
+			}
+		);
+		Functions\when( 'update_site_option' )->alias(
+			function ( $key, $value ) use ( &$saved ) {
+				$saved = 'auto_update_plugins' === $key ? $value : $saved;
+			}
+		);
+		$html = $this->capture( array( $this->page, 'render' ) );
+		$this->assertStringContainsString( '<th scope="row">Automatic updates</th><td>Off</td>', $html );
+		$this->assertStringContainsString( 'data-action="swisslabels_auto_update"', $html );
+
+		$this->page->handle_auto_update();
+		$this->page->handle_auto_update();
+		$this->assertSame( array( 'akismet/akismet.php', $ours ), $saved );
+		$this->assertStringEndsWith( 'swisslabels_notice=auto_update_on', $this->redirects[0] );
+		$html = $this->capture( array( $this->page, 'render' ) );
+		$this->assertStringContainsString( '<th scope="row">Automatic updates</th><td>On</td>', $html );
+		$this->assertStringNotContainsString( 'swisslabels_auto_update', $html );
+	}
+
+	/**
+	 * Turning automatic updates on needs update_plugins; a shop manager neither sees the button nor can post it.
+	 *
+	 * @return void
+	 */
+	public function test_automatic_updates_need_the_update_capability() {
+		Functions\when( 'wp_is_auto_update_enabled_for_type' )->justReturn( true );
+		Functions\when( 'get_site_option' )->justReturn( array() );
+		Functions\when( 'current_user_can' )->alias( fn( $capability ) => 'manage_woocommerce' === $capability );
+		Functions\expect( 'update_site_option' )->never();
+		$this->assertStringNotContainsString( 'swisslabels_auto_update', $this->capture( array( $this->page, 'render' ) ) );
+		$this->expectExceptionMessage( 'You do not have permission to do this.' );
+		$this->page->handle_auto_update();
 	}
 
 	/**

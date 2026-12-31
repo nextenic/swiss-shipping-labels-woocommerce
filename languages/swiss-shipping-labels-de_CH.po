@@ -519,6 +519,27 @@ msgstr "Edition"
 msgid "Plugin version"
 msgstr "Plugin-Version"
 
+msgid "WordPress now updates this plugin automatically."
+msgstr "WordPress aktualisiert dieses Plugin jetzt automatisch."
+
+msgid "Automatic updates"
+msgstr "Automatische Updates"
+
+msgid "WordPress can install new versions of this plugin by itself. Your connection, settings and labels stay as they are."
+msgstr "WordPress kann neue Versionen dieses Plugins selbst installieren. Ihre Verbindung, Einstellungen und Etiketten bleiben unverändert."
+
+msgid "Turn on automatic updates"
+msgstr "Automatische Updates einschalten"
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+msgid "On"
+msgstr "Ein"
+
+msgid "Off"
+msgstr "Aus"
+
 msgid "API endpoint"
 msgstr "API-Endpunkt"
 

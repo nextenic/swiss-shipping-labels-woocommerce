@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,7 +42,7 @@ This plugin needs one external service: Swiss Shipping Labels, operated by Nexte
 
 Every call the plugin or your store makes to the service, and the data it sends:
 
-* Connect (you click Connect and approve the WooCommerce authorization screen): WooCommerce itself sends a request to https://woo.app.swiss-shipping-labels.ch/api/woo/connect (the wc-auth callback). It carries your store's domain name, the WooCommerce REST API consumer key and secret that you approved, and the key permissions. The service uses this key to read orders and products and to write order notes, order status and tracking.
+* Connect (you click Connect and approve the WooCommerce authorization screen): WooCommerce itself sends a request to https://woo.app.swiss-shipping-labels.ch/api/woo/connect (the wc-auth callback). It carries your store's domain name, the WooCommerce REST API consumer key and secret that you approved, and the key permissions. The service uses this key to read orders and products, to write order notes, order status and tracking, and, for support, to read which version of this plugin is installed from the list of active plugins in the WooCommerce system status. The rest of that list is not stored or shown.
 * Claim (right after you approve): the plugin sends your store's domain name, a random one-time claim key and the edition name to https://woo.app.swiss-shipping-labels.ch/api/woo/connect/claim and receives a connector secret, which is stored in your database. The service uses the secret to verify later requests from this plugin.
 * Fulfill (you choose Fulfill with Swiss Post tracking, or Fulfill in one of the windows): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/fulfill with the ids of the orders and of the labels you chose. The service then completes those orders in your store through the WooCommerce REST API.
 * Session code (you click Open Swiss Shipping Labels, use the bulk action or the order action): a signed request to https://woo.app.swiss-shipping-labels.ch/api/woo/session. It carries your store's domain name and a signature, and no order data. The answer is a one-time sign-in code that is valid for 60 seconds.
@@ -125,6 +125,10 @@ In the service's storage, not in your WordPress uploads folder.
 
 The plugin tells the service that the store is gone and removes its own options. Your data is deleted 30 days after the uninstall, or right away with Delete my data now on the plugin page. A customer record is kept. Deactivating the plugin changes nothing.
 
+= Do I have to connect my store again after an update? =
+
+No. An update keeps the connection, your settings and your labels. To let WordPress install updates by itself, click Turn on automatic updates on the plugin page (WordPress 5.5 or newer). Do not delete the plugin to update it: deleting it disconnects the store.
+
 = Does it work with the block checkout and with HPOS? =
 
 Yes. The plugin declares compatibility with High-Performance Order Storage and the cart and checkout blocks. Orders are read through the WooCommerce REST API, so the checkout type does not matter.
@@ -206,6 +210,9 @@ A security plugin or your host may block the WooCommerce REST API (/wp-json/wc/)
 5. The Swiss Shipping Labels app with the selected orders, ready to create labels.
 
 == Changelog ==
+
+= 1.2.0 =
+* The plugin page has a button that turns on automatic updates in WordPress, and the status shows whether they are on.
 
 = 1.1.0 =
 * One bulk action for parcels and letters: "Create Swiss Post labels". Its window has all options, a summary, the customs declaration for orders abroad and "Create labels and fulfill".

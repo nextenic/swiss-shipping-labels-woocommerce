@@ -57,6 +57,7 @@ class Swisslabels_Admin_Page {
 		add_action( 'admin_post_swisslabels_connect', array( $this, 'handle_connect' ) );
 		add_action( 'admin_post_swisslabels_open_app', array( $this, 'handle_open_app' ) );
 		add_action( 'admin_post_swisslabels_delete_now', array( $this, 'handle_delete_now' ) );
+		add_action( 'admin_post_swisslabels_auto_update', array( $this, 'handle_auto_update' ) );
 		add_filter( 'allowed_redirect_hosts', array( $this, 'allow_api_host' ) );
 	}
 
@@ -207,6 +208,41 @@ class Swisslabels_Admin_Page {
 	}
 
 	/**
+	 * "Turn on automatic updates": adds the plugin to the list that "Enable auto-updates" on the Plugins screen fills.
+	 * WordPress then updates it from WordPress.org by itself.
+	 *
+	 * @return void
+	 */
+	public function handle_auto_update() {
+		$this->guard( 'swisslabels_auto_update', 'update_plugins' );
+		$plugins   = (array) get_site_option( 'auto_update_plugins', array() );
+		$plugins[] = $this->plugin_name();
+		update_site_option( 'auto_update_plugins', array_values( array_unique( $plugins ) ) );
+		$this->redirect( add_query_arg( 'swisslabels_notice', 'auto_update_on', $this->page_url() ) );
+	}
+
+	/**
+	 * Whether WordPress updates this plugin by itself.
+	 *
+	 * @return bool|null Null when it cannot: before WordPress 5.5, when the site switched automatic updates off, or in a test build.
+	 */
+	private function auto_update_enabled() {
+		if ( '' !== self::build_label() || ! function_exists( 'wp_is_auto_update_enabled_for_type' ) || ! wp_is_auto_update_enabled_for_type( 'plugin' ) ) {
+			return null;
+		}
+		return in_array( $this->plugin_name(), (array) get_site_option( 'auto_update_plugins', array() ), true );
+	}
+
+	/**
+	 * How WordPress names this plugin in its lists: folder and main file.
+	 *
+	 * @return string
+	 */
+	private function plugin_name() {
+		return plugin_basename( dirname( __DIR__ ) . '/swiss-shipping-labels.php' );
+	}
+
+	/**
 	 * On the orders and Plugins screens: says that the address changed and links to the page, where the merchant decides.
 	 *
 	 * @return void
@@ -251,6 +287,9 @@ class Swisslabels_Admin_Page {
 			echo '</div>';
 		}
 		echo '</div></section>';
+		if ( false === $this->auto_update_enabled() && current_user_can( 'update_plugins' ) ) {
+			$this->render_auto_update();
+		}
 		$this->render_status( $connected );
 		// The destructive card comes last, below the status.
 		if ( $connected ) {
@@ -282,17 +321,18 @@ class Swisslabels_Admin_Page {
 		}
 		$messages = array(
 			/* translators: %s: the store address, e.g. https://shop.example.ch */
-			'certificate'   => array( 'error', sprintf( __( 'The SSL certificate of %s is not valid. It may be expired, self-signed or issued for another domain. Install a valid certificate, for example a free one from Let\'s Encrypt, then click Connect again.', 'swiss-shipping-labels' ), $address ) ),
+			'certificate'    => array( 'error', sprintf( __( 'The SSL certificate of %s is not valid. It may be expired, self-signed or issued for another domain. Install a valid certificate, for example a free one from Let\'s Encrypt, then click Connect again.', 'swiss-shipping-labels' ), $address ) ),
 			/* translators: %s: the store address, e.g. https://shop.example.ch */
-			'unreachable'   => array( 'error', sprintf( __( 'Swiss Shipping Labels could not reach %s from the internet. Check that the domain points to this server, that HTTPS is running and that no firewall blocks access from the internet, then click Connect again.', 'swiss-shipping-labels' ), $address ) ),
-			'connected'     => array( 'success', __( 'Your store is connected.', 'swiss-shipping-labels' ) ),
-			'denied'        => array( 'warning', __( 'The connection was not approved. Click Connect to try again.', 'swiss-shipping-labels' ) ),
-			'failed'        => array( 'error', __( 'Connecting failed. Click Reconnect to try again.', 'swiss-shipping-labels' ) ),
-			'open_failed'   => array( 'error', __( 'The app could not be opened. Click Reconnect if this keeps happening.', 'swiss-shipping-labels' ) ),
-			'moved'         => array( 'success', __( 'Swiss Shipping Labels now uses the new address.', 'swiss-shipping-labels' ) ),
-			'move_failed'   => array( 'error', __( 'The new address could not be saved. Please try again, or click Reconnect.', 'swiss-shipping-labels' ) ),
-			'deleted'       => array( 'success', __( 'Your data is being deleted and the store is disconnected.', 'swiss-shipping-labels' ) ),
-			'delete_failed' => array( 'error', __( 'Your data could not be deleted. Please try again.', 'swiss-shipping-labels' ) ),
+			'unreachable'    => array( 'error', sprintf( __( 'Swiss Shipping Labels could not reach %s from the internet. Check that the domain points to this server, that HTTPS is running and that no firewall blocks access from the internet, then click Connect again.', 'swiss-shipping-labels' ), $address ) ),
+			'connected'      => array( 'success', __( 'Your store is connected.', 'swiss-shipping-labels' ) ),
+			'denied'         => array( 'warning', __( 'The connection was not approved. Click Connect to try again.', 'swiss-shipping-labels' ) ),
+			'failed'         => array( 'error', __( 'Connecting failed. Click Reconnect to try again.', 'swiss-shipping-labels' ) ),
+			'open_failed'    => array( 'error', __( 'The app could not be opened. Click Reconnect if this keeps happening.', 'swiss-shipping-labels' ) ),
+			'moved'          => array( 'success', __( 'Swiss Shipping Labels now uses the new address.', 'swiss-shipping-labels' ) ),
+			'move_failed'    => array( 'error', __( 'The new address could not be saved. Please try again, or click Reconnect.', 'swiss-shipping-labels' ) ),
+			'auto_update_on' => array( 'success', __( 'WordPress now updates this plugin automatically.', 'swiss-shipping-labels' ) ),
+			'deleted'        => array( 'success', __( 'Your data is being deleted and the store is disconnected.', 'swiss-shipping-labels' ) ),
+			'delete_failed'  => array( 'error', __( 'Your data could not be deleted. Please try again.', 'swiss-shipping-labels' ) ),
 		);
 		$key = isset( $_GET['swisslabels_notice'] ) ? sanitize_key( wp_unslash( $_GET['swisslabels_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks a fixed message.
 		if ( isset( $messages[ $key ] ) ) {
@@ -311,6 +351,18 @@ class Swisslabels_Admin_Page {
 			. esc_html( sprintf( __( 'This store was connected on %1$s and now runs on %2$s. If it moved for good, confirm the new address, so your orders keep syncing.', 'swiss-shipping-labels' ), $this->connector->moved_from(), $this->connector->site_url() ) ) . '</p><p>'
 			. esc_html__( 'If this is a copy for testing (staging), do not confirm: Swiss Shipping Labels would read the orders of the copy instead of your live store.', 'swiss-shipping-labels' ) . '</p><div class="swisslabels-actions">';
 		$this->render_button( 'swisslabels_move_site', __( 'Move to this address', 'swiss-shipping-labels' ), 'secondary', '' );
+		echo '</div></div></section>';
+	}
+
+	/**
+	 * Prints the card that offers automatic updates.
+	 *
+	 * @return void
+	 */
+	private function render_auto_update() {
+		echo '<section class="swisslabels-card"><header class="swisslabels-card__head"><h2>' . esc_html__( 'Automatic updates', 'swiss-shipping-labels' ) . '</h2></header><div class="swisslabels-card__body"><p>'
+			. esc_html__( 'WordPress can install new versions of this plugin by itself. Your connection, settings and labels stay as they are.', 'swiss-shipping-labels' ) . '</p><div class="swisslabels-actions">';
+		$this->render_button( 'swisslabels_auto_update', __( 'Turn on automatic updates', 'swiss-shipping-labels' ), 'secondary', '' );
 		echo '</div></div></section>';
 	}
 
@@ -381,6 +433,7 @@ class Swisslabels_Admin_Page {
 	 */
 	private function render_status( $connected ) {
 		$error = $this->connector->last_error();
+		$auto  = $this->auto_update_enabled();
 		$rows  = array(
 			array( __( 'Store URL', 'swiss-shipping-labels' ), esc_html( $this->connector->site_url() ) . ( '' === $this->connector->shop_id() ? '' : ' <small>' . esc_html( $this->connector->shop_id() ) . '</small>' ) ),
 			array( __( 'PHP', 'swiss-shipping-labels' ), esc_html( PHP_VERSION ) ),
@@ -388,6 +441,7 @@ class Swisslabels_Admin_Page {
 			array( __( 'WooCommerce', 'swiss-shipping-labels' ), esc_html( defined( 'WC_VERSION' ) ? WC_VERSION : '' ) ),
 			array( __( 'Edition', 'swiss-shipping-labels' ), esc_html( SWISSLABELS_CHANNEL ) ),
 			array( __( 'Plugin version', 'swiss-shipping-labels' ), esc_html( Swisslabels_Assets::VERSION ) ),
+			array( __( 'Automatic updates', 'swiss-shipping-labels' ), esc_html( null === $auto ? __( 'Not available', 'swiss-shipping-labels' ) : ( $auto ? __( 'On', 'swiss-shipping-labels' ) : __( 'Off', 'swiss-shipping-labels' ) ) ) ),
 			array( __( 'API endpoint', 'swiss-shipping-labels' ), '<code>' . esc_html( $this->connector->api_base() ) . '</code>' ),
 			array( __( 'Last API error', 'swiss-shipping-labels' ), esc_html( '' === $error ? __( 'None', 'swiss-shipping-labels' ) : $error ) ),
 			array( __( 'Help', 'swiss-shipping-labels' ), $this->help_links( $connected ) ),
@@ -424,11 +478,12 @@ class Swisslabels_Admin_Page {
 	/**
 	 * Checks capability and nonce for an admin-post action.
 	 *
-	 * @param string $action Nonce action.
+	 * @param string $action     Nonce action.
+	 * @param string $capability Needed capability.
 	 * @return void
 	 */
-	private function guard( $action ) {
-		if ( ! current_user_can( self::CAP ) ) {
+	private function guard( $action, $capability = self::CAP ) {
+		if ( ! current_user_can( $capability ) ) {
 			wp_die( esc_html__( 'You do not have permission to do this.', 'swiss-shipping-labels' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( $action );

@@ -152,6 +152,9 @@ abstract class Swisslabels_WP_Test_Case extends TestCase {
 		);
 		Functions\when( 'wp_get_environment_type' )->alias( fn() => $this->environment );
 		Functions\when( 'home_url' )->alias( fn( $path = '' ) => $this->home . $path );
+		// As on a site that switched automatic updates off; the tests about them turn it on.
+		Functions\when( 'wp_is_auto_update_enabled_for_type' )->justReturn( false );
+		Functions\when( 'plugin_basename' )->alias( fn( $file ) => 'swiss-shipping-labels/' . basename( $file ) );
 		Functions\when( 'admin_url' )->alias( fn( $path = '' ) => 'https://shop.example.ch/wp-admin/' . $path );
 		Functions\when( 'plugins_url' )->alias( fn( $path ) => 'https://shop.example.ch/wp-content/plugins/swiss-shipping-labels/' . $path );
 		Functions\when( 'get_bloginfo' )->justReturn( '7.2' );

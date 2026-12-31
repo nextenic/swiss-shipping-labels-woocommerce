@@ -150,9 +150,9 @@ class LabelsDialogTest extends Swisslabels_WP_Test_Case {
 		$this->dialog->enqueue();
 		$this->assertSame(
 			array(
-				array( 'swisslabels-dialog-ui', $assets . 'dialog-ui.js', $core, '1.1.0', true ),
-				array( 'swisslabels-dialog-customs', $assets . 'dialog-customs.js', $core, '1.1.0', true ),
-				array( 'swisslabels-dialog', $assets . 'dialog.js', array_merge( $core, array( 'swisslabels-dialog-ui', 'swisslabels-dialog-customs' ) ), '1.1.0', true ),
+				array( 'swisslabels-dialog-ui', $assets . 'dialog-ui.js', $core, Swisslabels_Assets::VERSION, true ),
+				array( 'swisslabels-dialog-customs', $assets . 'dialog-customs.js', $core, Swisslabels_Assets::VERSION, true ),
+				array( 'swisslabels-dialog', $assets . 'dialog.js', array_merge( $core, array( 'swisslabels-dialog-ui', 'swisslabels-dialog-customs' ) ), Swisslabels_Assets::VERSION, true ),
 			),
 			$scripts
 		);

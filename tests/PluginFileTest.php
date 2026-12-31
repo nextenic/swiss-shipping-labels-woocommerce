@@ -63,6 +63,26 @@ class PluginFileTest extends Swisslabels_WP_Test_Case {
 	}
 
 	/**
+	 * An update keeps the store connected: the connection stays under the option names every release used,
+	 * and only deleting the plugin (uninstall.php) removes it. WordPress deactivates a plugin while it updates it.
+	 *
+	 * @return void
+	 */
+	public function test_an_update_keeps_the_connection() {
+		$this->options = array(
+			'swisslabels_connector_secret' => 'secret-of-1.0.0',
+			'swisslabels_shop_id'          => self::SHOP,
+			'swisslabels_site_host'        => 'shop.example.ch',
+		);
+		$connector     = new Swisslabels_Connector();
+		$this->assertTrue( $connector->is_connected() );
+		$this->assertTrue( $connector->is_original_site() );
+		foreach ( array_merge( array( dirname( __DIR__ ) . '/swiss-shipping-labels.php' ), glob( dirname( __DIR__ ) . '/includes/*.php' ) ) as $file ) {
+			$this->assertDoesNotMatchRegularExpression( '/register_(deactivation|uninstall)_hook|deactivate_/', file_get_contents( $file ), $file );
+		}
+	}
+
+	/**
 	 * The plugin header declares the required versions.
 	 *
 	 * @return void
