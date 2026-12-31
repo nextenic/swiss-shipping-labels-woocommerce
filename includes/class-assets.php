@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 class Swisslabels_Assets {
 
 	// shortcut: version string is typed here too, bump it with the plugin header.
-	const VERSION = '1.0.3';
+	const VERSION = '1.0.4';
 
 	/**
 	 * Screens that get admin.css besides our page: HPOS orders, legacy orders, Plugins (setup notice).

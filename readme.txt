@@ -5,7 +5,7 @@ Requires at least: 5.0
 Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -192,6 +192,9 @@ A security plugin or your host may block the WooCommerce REST API (/wp-json/wc/)
 5. The Swiss Shipping Labels app with the selected orders, ready to create labels.
 
 == Changelog ==
+
+= 1.0.4 =
+* Added the plugin icon on WordPress.org.
 
 = 1.0.3 =
 * Works with WordPress 5.0 and newer and WooCommerce 3.5 and newer.

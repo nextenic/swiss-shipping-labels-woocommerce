@@ -154,3 +154,10 @@ test("WordPress.org is asked for approval only for a new version, and never publ
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the WordPress.org page has its icon in both sizes", () => {
+  for (const size of [128, 256]) {
+    const png = readFileSync(join(root, `.wordpress-org/icon-${size}x${size}.png`));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]);
+  }
+});
